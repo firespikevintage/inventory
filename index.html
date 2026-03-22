@@ -1,0 +1,3064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Firespike Vintage — Inventory Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* ── Firespike Brand Colors ── */
+    --cream: #f1f1da;          /* site background */
+    --warm-white: #faf9f5;     /* card / panel bg */
+    --bark: #230e01;           /* primary dark */
+    --rust: #744f46;           /* warm brown (hero accent) */
+    --clay: #8a6058;           /* slightly lighter brown */
+    --sage: #899245;           /* olive green */
+    --slate: #6e7060;          /* muted text */
+    --gold: #a9af76;           /* light olive */
+    --light-border: #e2e2c8;   /* border on cream bg */
+    --status-listed-bg: #eef1dc;
+    --status-listed-fg: #4a5a10;
+    --status-listed-border: #899245;
+    --status-sold-bg: #eeece8;
+    --status-sold-fg: #4a3c30;
+    --status-sold-border: #a09080;
+    --status-pending-bg: #f5f2df;
+    --status-pending-fg: #6a5810;
+    --status-pending-border: #c8b84a;
+    --status-processing-bg: #f2ede8;
+    --status-processing-fg: #6a3820;
+    --status-processing-border: #a07050;
+    /* ── Fonts ── */
+    --font-body: 'Work Sans', 'Helvetica Neue', sans-serif;
+    --font-ui:   'Work Sans', 'Helvetica Neue', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-body); background: var(--cream); color: var(--bark); min-height: 100vh; }
+
+  /* ── HEADER ── */
+  header {
+    background: #744f46;
+    color: var(--cream);
+    padding: 18px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+  }
+  .logo-wrap { display: flex; flex-direction: row; align-items: center; gap: 12px; }
+  .logo-img { height: 28px; width: auto; display: block; }
+  .header-right-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+  .logo-sub { font-size: 9px; letter-spacing: 4px; text-transform: uppercase; color: rgba(241,241,218,0.55); font-family: var(--font-ui); }
+  .header-right { font-size: 11px; color: rgba(241,241,218,0.5); font-family: var(--font-ui); text-align: right; }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    background: var(--warm-white);
+    border-bottom: 1px solid var(--light-border);
+    padding: 12px 28px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .stat-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 2px;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: all 0.15s;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    background: white;
+    border-color: var(--light-border);
+    user-select: none;
+  }
+  .stat-pill:hover { border-color: var(--rust); }
+  .stat-pill.active { border-color: var(--rust); background: #f5f5e4; }
+  .stat-pill .pill-num { font-weight: 700; font-size: 16px; }
+  .stat-pill .pill-label { color: var(--slate); }
+  .pill-all .pill-num { color: var(--bark); }
+  .pill-listed .pill-num { color: var(--sage); }
+  .pill-sold .pill-num { color: var(--slate); }
+  .pill-pending .pill-num { color: var(--gold); }
+  .pill-processing .pill-num { color: var(--clay); }
+  .stat-divider { width: 1px; height: 28px; background: var(--light-border); margin: 0 6px; }
+  .stat-values {
+    margin-left: auto;
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    font-family: var(--font-ui);
+  }
+  .stat-value { text-align: right; }
+  .stat-value .v-num { font-size: 20px; font-weight: 700; }
+  .stat-value .v-num.listed-val { color: var(--rust); }
+  .stat-value .v-num.processing-val { color: var(--clay); }
+  .stat-value .v-num.sold-val { color: var(--slate); }
+  .stat-value .v-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--slate); }
+  .stat-values-divider { width: 1px; height: 36px; background: var(--light-border); }
+
+  /* ── CONTROLS ── */
+  .controls {
+    padding: 14px 28px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    background: var(--warm-white);
+    border-bottom: 1px solid var(--light-border);
+    flex-wrap: wrap;
+  }
+  .search-box {
+    flex: 1; min-width: 180px;
+    padding: 8px 14px;
+    border: 1px solid var(--light-border);
+    border-radius: 20px;
+    font-size: 13px;
+    font-family: var(--font-ui);
+    background: white;
+    outline: none;
+    color: var(--bark);
+  }
+  .search-box:focus { border-color: var(--clay); }
+  .search-box::placeholder { color: #b8b0a4; }
+  select {
+    padding: 8px 14px;
+    border: 1px solid var(--light-border);
+    border-radius: 20px;
+    font-size: 13px;
+    font-family: var(--font-ui);
+    background: white;
+    color: var(--bark);
+    outline: none;
+    cursor: pointer;
+  }
+  select:focus { border-color: var(--clay); }
+  .view-toggle { display: flex; gap: 4px; }
+  .view-btn {
+    padding: 7px 12px;
+    border: 1px solid var(--light-border);
+    background: white;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: background 0.1s;
+    line-height: 1;
+  }
+  .view-btn.active { background: #744f46; color: white; border-color: #744f46; }
+  .count-label { font-size: 12px; color: var(--slate); font-family: var(--font-ui); white-space: nowrap; }
+  .btn { padding: 7px 16px; border: none; border-radius: 2px; font-size: 11px; cursor: pointer; font-family: var(--font-ui); letter-spacing: 1px; text-transform: uppercase; font-weight: 600; transition: background 0.15s; }
+  .btn-outline { background: transparent; color: var(--bark); border: 1px solid var(--bark); }
+  .btn-outline:hover { background: var(--bark); color: var(--cream); }
+  .btn-add-item { background: var(--sage); color: white; border: none; }
+  .btn-add-item:hover { background: #6e7835; }
+  .margin-cell { font-size: 13px; font-weight: 600; color: var(--slate); font-family: var(--font-ui); text-align: center; letter-spacing: 0.5px; }
+  .margin-cell.margin-good  { color: #4a7c3f; }
+  .margin-cell.margin-bad   { color: #e03030; }
+  .totals-row { border-top: 2px solid var(--light-border) !important; background: #f6f6e8; }
+  .totals-row td { padding: 10px 14px; }
+  .totals-label { font-family: var(--font-ui); font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--slate); }
+  .totals-val { font-weight: 700; color: var(--bark); }
+
+  /* ── GRID VIEW ── */
+  .grid-container { padding: 24px 28px; display: none; }
+  .grid-container.visible { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+
+  .card {
+    background: white;
+    border-radius: 2px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(35,14,1,0.08);
+    transition: box-shadow 0.2s, transform 0.2s;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--light-border);
+  }
+  .card:hover { box-shadow: 0 6px 18px rgba(35,14,1,0.13); transform: translateY(-2px); }
+
+  .card-img-wrap {
+    position: relative;
+    width: 100%;
+    padding-top: 100%; /* square */
+    background: #f0ebe3;
+    overflow: hidden;
+  }
+  .card-img-wrap img {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s;
+  }
+  .card:hover .card-img-wrap img { transform: scale(1.04); }
+
+  .status-badge {
+    position: absolute;
+    top: 10px; left: 10px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-family: var(--font-ui);
+    backdrop-filter: blur(4px);
+  }
+  .badge-listed    { background: rgba(238,244,235,0.92); color: var(--status-listed-fg); border: 1px solid var(--status-listed-border); }
+  .badge-sold      { background: rgba(237,239,242,0.92); color: var(--status-sold-fg); border: 1px solid var(--status-sold-border); }
+  .badge-pending   { background: rgba(253,246,227,0.92); color: var(--status-pending-fg); border: 1px solid var(--status-pending-border); }
+  .badge-processing{ background: rgba(253,240,232,0.92); color: var(--status-processing-fg); border: 1px solid var(--status-processing-border); }
+  .badge-cat       { background: rgba(35,14,1,0.62); color: var(--cream); border: none; backdrop-filter: blur(4px); }
+
+  .card-body { padding: 14px 14px 12px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .card-cat { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--slate); font-family: var(--font-ui); font-weight: 600; }
+  .card-name { font-size: 13px; line-height: 1.45; color: var(--bark); flex: 1; font-family: var(--font-body); }
+  .card-price { font-size: 15px; font-weight: 700; color: var(--bark); font-family: var(--font-ui); }
+
+  .card-footer { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .status-select-card {
+    width: 100%;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-family: var(--font-ui);
+    border: 1.5px solid;
+    cursor: pointer;
+    outline: none;
+    font-weight: 600;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+  }
+  .notes-input-card {
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--light-border);
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: var(--font-ui);
+    color: var(--bark);
+    background: #faf9f7;
+    outline: none;
+    resize: none;
+  }
+  .notes-input-card:focus { background: white; border-color: var(--clay); }
+  .notes-input-card::placeholder { color: #c0b8ae; font-style: italic; }
+
+  /* ── TABLE VIEW ── */
+  .table-container { padding: 24px 28px; display: none; overflow-x: auto; }
+  #tableView thead tr { position: relative; z-index: 20; will-change: transform; }
+  #tableView thead th { background: #744f46; box-shadow: 0 2px 8px rgba(35,14,1,0.18); }
+  .table-container.visible { display: block; }
+  table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  thead { background: #744f46; color: var(--cream); }
+  thead th {
+    padding: 12px 14px;
+    text-align: left;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-family: var(--font-ui);
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+  }
+  thead th:hover { background: #5e3e38; }
+  tbody tr { border-bottom: 1px solid var(--light-border); transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f6f6e8; }
+  td { padding: 10px 14px; font-size: 13px; vertical-align: middle; }
+  .thumb {
+    width: 56px; height: 56px;
+    object-fit: cover;
+    border-radius: 6px;
+    display: block;
+    background: #f0ebe3;
+  }
+  .item-name-cell { max-width: 280px; font-size: 13px; }
+  .cat-badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-family: var(--font-ui);
+    background: var(--cream);
+    color: var(--slate);
+    border: 1px solid var(--light-border);
+    white-space: nowrap;
+  }
+  .price-cell { font-family: var(--font-ui); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .status-select-table {
+    padding: 5px 24px 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-family: var(--font-ui);
+    border: 1.5px solid;
+    cursor: pointer;
+    outline: none;
+    font-weight: 600;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23888'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
+  .notes-input-table {
+    width: 100%;
+    padding: 5px 8px;
+    border: 1px solid var(--light-border);
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: var(--font-ui);
+    background: transparent;
+    outline: none;
+    min-width: 130px;
+    color: var(--bark);
+  }
+  .notes-input-table:focus { background: white; border-color: var(--clay); }
+  .notes-input-table::placeholder { color: #c0b8ae; font-style: italic; }
+
+  /* ── INLINE EDITING ── */
+  .editable {
+    cursor: pointer;
+    border-bottom: 1px dashed transparent;
+    transition: border-color 0.15s;
+    display: inline-block;
+    max-width: 100%;
+  }
+  .editable:hover { border-bottom-color: var(--clay); }
+  .edit-input {
+    width: 100%;
+    border: none;
+    border-bottom: 1.5px solid var(--clay);
+    background: transparent;
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+    outline: none;
+    padding: 0;
+    min-width: 40px;
+  }
+  .edit-select {
+    border: none;
+    border-bottom: 1.5px solid var(--clay);
+    background: white;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    color: var(--bark);
+    outline: none;
+    cursor: pointer;
+    padding: 1px 4px;
+  }
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bark);
+    color: var(--cream);
+    padding: 10px 22px;
+    border-radius: 6px;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    z-index: 9999;
+    opacity: 0;
+    transition: opacity 0.25s;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ── SOURCE / LOT TAGS ── */
+  .source-tag {
+    position: absolute;
+    top: 10px; right: 10px;
+    padding: 3px 9px;
+    border-radius: 2px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-family: var(--font-ui);
+    background: rgba(35,14,1,0.72);
+    color: var(--cream);
+    backdrop-filter: blur(3px);
+    max-width: 110px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lot-tag {
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--slate);
+    font-family: var(--font-ui);
+    font-weight: 600;
+  }
+  .cost-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .cost-label {
+    font-size: 10px;
+    color: var(--slate);
+    font-family: var(--font-ui);
+  }
+  .cost-val {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--slate);
+    font-family: var(--font-ui);
+  }
+  .cost-add {
+    font-size: 11px;
+    color: #c0b8ae;
+    font-family: var(--font-ui);
+    font-style: italic;
+  }
+  .cost-add:hover { color: var(--clay); }
+
+  /* ── CATEGORY SELECT (matches status pill style) ── */
+  .category-select-card {
+    width: 100%;
+    padding: 6px 28px 6px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-family: var(--font-ui);
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    border: 1.5px solid var(--sage);
+    color: #4a5220;
+    background-color: rgba(137,146,69,0.12);
+    cursor: pointer;
+    outline: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23899245'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+  }
+  .category-select-card:focus { outline: none; box-shadow: 0 0 0 2px rgba(137,146,69,0.3); }
+  .category-select-table {
+    padding: 4px 22px 4px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-family: var(--font-ui);
+    font-weight: 700;
+    border: 1.5px solid var(--sage);
+    color: #4a5220;
+    background-color: rgba(137,146,69,0.12);
+    cursor: pointer;
+    outline: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23899245'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 6px center;
+  }
+  .category-select-table:focus { outline: none; }
+  /* ── IMAGE UPLOAD OVERLAY ── */
+  .img-upload-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(35,14,1,0.52);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    opacity: 0;
+    transition: opacity 0.2s;
+    cursor: pointer;
+    color: var(--cream);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    z-index: 1;
+  }
+  .card-img-wrap:hover .img-upload-overlay { opacity: 1; }
+  .img-upload-overlay svg { width: 26px; height: 26px; opacity: 0.95; }
+  .img-clear-btn {
+    position: absolute;
+    bottom: 8px; right: 8px;
+    background: rgba(255,255,255,0.88);
+    border: none;
+    border-radius: 50%;
+    width: 22px; height: 22px;
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 22px;
+    text-align: center;
+    color: var(--bark);
+    z-index: 3;
+    opacity: 0;
+    transition: opacity 0.2s;
+    padding: 0;
+  }
+  .card-img-wrap:hover .img-clear-btn { opacity: 1; }
+  .status-badge { z-index: 2; }
+  .source-tag   { z-index: 2; }
+
+  /* Placeholder for items without photos */
+  .img-placeholder {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #d8d4c4 0%, #c4bfb0 100%);
+  }
+  .ph-cat {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(35,14,1,0.35);
+    font-family: var(--font-ui);
+    font-weight: 700;
+  }
+  .ph-lot {
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: rgba(35,14,1,0.3);
+    font-family: var(--font-ui);
+  }
+  /* source chip in table */
+  .source-chip {
+    display: inline-block;
+    font-size: 10px;
+    font-family: var(--font-ui);
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    padding: 2px 8px;
+    border-radius: 2px;
+    background: rgba(35,14,1,0.08);
+    color: var(--bark);
+    white-space: nowrap;
+  }
+  .lot-chip {
+    display: block;
+    font-size: 10px;
+    font-family: var(--font-ui);
+    color: var(--slate);
+    letter-spacing: 0.5px;
+    margin-top: 3px;
+  }
+  .cost-cell {
+    font-family: var(--font-ui);
+    font-size: 12px;
+    color: var(--slate);
+  }
+
+  /* Status colors shared */
+  .s-listed    { background: var(--status-listed-bg);    color: var(--status-listed-fg);    border-color: var(--status-listed-border); }
+  .s-sold      { background: var(--status-sold-bg);      color: var(--status-sold-fg);      border-color: var(--status-sold-border); }
+  .s-pending   { background: var(--status-pending-bg);   color: var(--status-pending-fg);   border-color: var(--status-pending-border); }
+  .s-processing{ background: var(--status-processing-bg);color: var(--status-processing-fg);border-color: var(--status-processing-border); }
+
+  /* ── BOARD VIEW ── */
+  .board-container {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    padding: 20px 28px 32px;
+    align-items: stretch;
+    min-height: calc(100vh - 240px);
+  }
+  .board-container:not(.visible) { display: none; }
+  .board-column {
+    flex: 0 0 220px;
+    background: rgba(35,14,1,0.035);
+    border-radius: 10px;
+    border: 2px solid transparent;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .board-column.drag-over {
+    border-color: var(--clay);
+    background: rgba(116,79,70,0.09);
+  }
+  .board-col-header {
+    padding: 11px 13px 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid rgba(35,14,1,0.08);
+    border-radius: 8px 8px 0 0;
+    position: relative;
+    z-index: 10;
+    will-change: transform;
+  }
+  .col-listed     .board-col-header { border-bottom-color: var(--status-listed-border);     background: #eef3eb; }
+  .col-sold       .board-col-header { border-bottom-color: var(--status-sold-border);       background: #e8eaee; }
+  .col-pending    .board-col-header { border-bottom-color: var(--status-pending-border);    background: #fdf5e0; }
+  .col-processing .board-col-header { border-bottom-color: var(--status-processing-border); background: #fdeee6; }
+  .col-custom     .board-col-header { border-bottom-color: var(--light-border);             background: #f0ede8; }
+  .board-col-title {
+    font-family: var(--font-ui);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--bark);
+  }
+  .board-col-count {
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--slate);
+    background: rgba(35,14,1,0.08);
+    border-radius: 10px;
+    padding: 1px 7px;
+    min-width: 22px;
+    text-align: center;
+  }
+  .board-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    flex: 1;
+  }
+  /* Column drag handle */
+  .board-col-drag {
+    cursor: grab;
+    color: rgba(35,14,1,0.25);
+    font-size: 14px;
+    line-height: 1;
+    padding: 0 4px 0 0;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .board-col-drag:hover { color: rgba(35,14,1,0.55); }
+  .board-col-drag:active { cursor: grabbing; }
+  .board-col-title { flex: 1; }
+  .board-col-delete {
+    font-size: 11px; line-height: 1; padding: 2px 5px; border-radius: 3px;
+    color: rgba(35,14,1,0.22); cursor: pointer; flex-shrink: 0;
+    opacity: 0; transition: opacity 0.15s, color 0.15s, background 0.15s;
+    user-select: none;
+  }
+  .board-column:hover .board-col-delete { opacity: 1; }
+  .board-col-delete:hover { color: var(--rust); background: rgba(116,79,70,0.12); }
+  /* Column reorder drop indicator */
+  .board-column.col-reorder-target {
+    border-color: var(--clay);
+    border-left-width: 3px;
+  }
+  /* Add status column button */
+  .board-add-col {
+    flex: 0 0 160px;
+    align-self: flex-start;
+    background: transparent;
+    border: 2px dashed rgba(35,14,1,0.15);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    padding: 24px 16px;
+    color: rgba(35,14,1,0.3);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .board-add-col:hover {
+    border-color: var(--clay);
+    color: var(--clay);
+    background: rgba(116,79,70,0.04);
+  }
+  .board-add-col-icon { font-size: 22px; font-weight: 300; }
+  .board-card {
+    background: white;
+    border-radius: 7px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(35,14,1,0.08);
+    cursor: grab;
+    transition: box-shadow 0.15s, transform 0.12s, opacity 0.15s;
+    border: 1.5px solid var(--light-border);
+    user-select: none;
+  }
+  .board-card:hover { box-shadow: 0 4px 14px rgba(35,14,1,0.13); transform: translateY(-1px); }
+  .board-card.dragging { opacity: 0.45; cursor: grabbing; transform: scale(0.97); }
+  .board-card-img { width: 100%; height: 120px; object-fit: cover; display: block; }
+  .board-card-img-ph {
+    width: 100%; height: 120px;
+    background: linear-gradient(135deg,#d8d4c4,#c4bfb0);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; letter-spacing: 3px;
+    color: rgba(35,14,1,0.28); font-family: var(--font-ui); font-weight: 700; text-transform: uppercase;
+  }
+  .board-card-body { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 4px; }
+  .board-card-name {
+    font-family: var(--font-body);
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--bark);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .board-card-price { font-family: var(--font-ui); font-size: 12px; font-weight: 700; color: var(--bark); }
+  .board-card-meta { display: flex; gap: 5px; align-items: center; margin-top: 1px; }
+
+  /* ── SECTION DIVIDER ── */
+  .section-divider {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 0 4px;
+    margin-top: 8px;
+  }
+  .section-divider-line { flex: 1; height: 1px; background: var(--light-border); }
+  .section-divider-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--slate);
+    font-family: var(--font-ui);
+    white-space: nowrap;
+  }
+  .archive-row td {
+    padding: 18px 14px 6px;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--slate);
+    font-family: var(--font-ui);
+    border-bottom: 1px solid var(--light-border);
+    background: var(--cream);
+  }
+  /* Sold cards are slightly muted */
+  .card.sold-card .card-img-wrap img { opacity: 0.75; }
+  .card.sold-card .card-name { color: var(--slate); }
+  .card.sold-card .card-price { color: #a07060; }
+
+  /* ── EMPTY STATE ── */
+  .empty-state { text-align: center; padding: 80px 32px; color: var(--slate); font-family: var(--font-ui); display: none; }
+  .empty-state.visible { display: block; }
+  .empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+
+  /* ── FOOTER ── */
+  footer {
+    padding: 12px 28px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    border-top: 1px solid var(--light-border);
+    background: #230e01;
+  }
+  footer span { font-size: 11px; color: rgba(241,241,218,0.5); font-family: var(--font-ui); letter-spacing: 0.3px; }
+  footer .btn-outline { color: var(--cream); border-color: rgba(241,241,218,0.35); }
+  footer .btn-outline:hover { background: rgba(241,241,218,0.1); color: var(--cream); }
+  /* ── DETAIL VIEW ── */
+  .detail-container { display: none; flex-direction: column; height: calc(100vh - 220px); }
+  .detail-container.visible { display: flex; }
+  .detail-body { display: flex; flex: 1; overflow: hidden; }
+
+  .detail-list {
+    width: 290px; flex-shrink: 0;
+    border-right: 1px solid var(--light-border);
+    overflow-y: auto; background: var(--warm-white);
+  }
+  .detail-list-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; cursor: pointer;
+    border-bottom: 1px solid var(--light-border);
+    border-left: 3px solid transparent;
+    transition: background 0.1s, border-color 0.1s;
+  }
+  .detail-list-item:hover { background: #f6f6e8; }
+  .detail-list-item.selected { background: #eef1dc; border-left-color: var(--rust); }
+  .detail-list-thumb {
+    width: 44px; height: 44px; object-fit: cover;
+    border-radius: 4px; flex-shrink: 0; display: block;
+  }
+  .detail-list-thumb-ph {
+    width: 44px; height: 44px; border-radius: 4px; flex-shrink: 0;
+    background: linear-gradient(135deg, #d8d4c4, #c4bfb0);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 8px; letter-spacing: 1px;
+    color: rgba(35,14,1,0.35); font-family: var(--font-ui); font-weight: 700;
+  }
+  .detail-list-info { flex: 1; min-width: 0; }
+  .detail-list-name {
+    font-size: 12px; line-height: 1.35; color: var(--bark);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .detail-list-meta {
+    font-size: 10px; color: var(--slate); font-family: var(--font-ui);
+    margin-top: 2px; display: flex; gap: 5px; align-items: center; flex-wrap: wrap;
+  }
+
+  .detail-editor { flex: 1; overflow-y: auto; background: white; }
+  .detail-editor-inner { padding: 28px 32px; max-width: 680px; }
+  .detail-empty {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    height: 100%; color: var(--slate); font-family: var(--font-ui);
+    font-size: 13px; gap: 10px; padding: 60px;
+  }
+
+  .detail-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .detail-field-group { margin-bottom: 16px; }
+  .detail-label {
+    font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--slate); font-family: var(--font-ui); font-weight: 600;
+    margin-bottom: 5px; display: block;
+  }
+  .detail-value {
+    font-size: 14px; color: var(--bark); cursor: pointer;
+    border-bottom: 1px dashed transparent; transition: border-color 0.15s;
+    display: inline-block; min-width: 60px; padding: 1px 0;
+  }
+  .detail-value:hover { border-bottom-color: var(--clay); }
+  .detail-value:focus { border-bottom-color: var(--clay); outline: none; }
+
+  .detail-textarea {
+    width: 100%; min-height: 120px; padding: 10px 12px;
+    border: 1px solid var(--light-border); border-radius: 4px;
+    font-size: 13px; font-family: var(--font-body); color: var(--bark);
+    background: #faf9f7; resize: vertical; outline: none;
+    line-height: 1.55; transition: border-color 0.15s, background 0.15s;
+  }
+  .detail-textarea:focus { border-color: var(--clay); background: white; }
+  .detail-textarea::placeholder { color: #c0b8ae; font-style: italic; }
+  .detail-char-count {
+    font-size: 10px; color: var(--slate); font-family: var(--font-ui);
+    margin-top: 4px; text-align: right;
+  }
+  .detail-char-count.over-limit { color: #e03030; font-weight: 600; }
+  .detail-section-head {
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--slate); font-family: var(--font-ui); font-weight: 700;
+    padding: 16px 0 10px; border-top: 1px solid var(--light-border);
+    margin-top: 4px; margin-bottom: 12px;
+  }
+
+  /* ── SYNC PANEL ── */
+  .sync-panel {
+    background: var(--warm-white); border-top: 1px solid var(--light-border);
+    padding: 11px 20px; display: flex; gap: 10px; align-items: center;
+    flex-wrap: wrap; flex-shrink: 0;
+  }
+  .sync-panel.sync-collapsed .sync-sources-wrap,
+  .sync-panel.sync-collapsed .sync-bottom-row,
+  .sync-panel.sync-collapsed #syncScriptUrl,
+  .sync-panel.sync-collapsed .btn-sync-script {
+    display: none;
+  }
+  .sync-panel.sync-collapsed { padding: 8px 20px; }
+  .sync-label {
+    font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--slate); font-family: var(--font-ui); font-weight: 600;
+    white-space: nowrap;
+  }
+  .sync-input {
+    flex: 1; min-width: 220px; max-width: 420px;
+    padding: 7px 12px; border: 1px solid var(--light-border);
+    border-radius: 4px; font-size: 12px; font-family: var(--font-ui);
+    color: var(--bark); background: white; outline: none;
+  }
+  .sync-input:focus { border-color: var(--clay); }
+  .sync-input::placeholder { color: #c0b8ae; font-style: italic; font-size: 11px; }
+  .btn-sync-push { background: var(--rust); color: white; border: none; }
+  .btn-sync-push:hover { background: #5e3e38; }
+  .btn-sync-pull { background: var(--sage); color: white; border: none; }
+  .btn-sync-pull:hover { background: #6e7835; }
+  .btn-sync-script { background: transparent; color: var(--slate); border: 1px solid var(--light-border); }
+  .btn-sync-script:hover { background: var(--bark); color: var(--cream); border-color: var(--bark); }
+  .sync-status-text {
+    font-size: 11px; color: var(--slate); font-family: var(--font-ui);
+    margin-left: auto; white-space: nowrap;
+  }
+  .sync-status-text.syncing { color: var(--clay); }
+  .sync-status-text.ok { color: #4a7c3f; }
+  .sync-status-text.err { color: #e03030; }
+
+  /* Script modal */
+  .script-modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(35,14,1,0.6); z-index: 10000;
+    align-items: center; justify-content: center;
+  }
+  .script-modal-overlay.visible { display: flex; }
+  .script-modal {
+    background: white; border-radius: 8px; padding: 28px 32px;
+    max-width: 660px; width: 90%; max-height: 80vh; overflow-y: auto;
+    box-shadow: 0 12px 40px rgba(35,14,1,0.3);
+  }
+  .script-modal h3 {
+    font-size: 14px; font-family: var(--font-ui); font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase; color: var(--bark);
+    margin-bottom: 12px;
+  }
+  .script-modal p {
+    font-size: 13px; line-height: 1.6; color: var(--slate);
+    font-family: var(--font-ui); margin-bottom: 10px;
+  }
+  .script-modal ol { padding-left: 20px; }
+  .script-modal li {
+    font-size: 13px; line-height: 1.6; color: var(--slate);
+    font-family: var(--font-ui); margin-bottom: 6px;
+  }
+  .script-modal pre {
+    background: #f0ede8; border: 1px solid var(--light-border);
+    border-radius: 4px; padding: 12px 14px; font-size: 11px;
+    line-height: 1.6; overflow-x: auto; margin: 8px 0;
+    font-family: 'Courier New', monospace; color: var(--bark);
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .script-modal-close {
+    float: right; background: none; border: none; font-size: 20px;
+    cursor: pointer; color: var(--slate); margin-top: -8px; margin-right: -8px;
+  }
+  .script-modal-close:hover { color: var(--bark); }
+
+  /* ── SYNC PANEL — per-source rows ── */
+  .sync-top-row {
+    display: flex; gap: 10px; align-items: center;
+    flex-wrap: wrap; width: 100%;
+  }
+  .sync-sources-wrap { width: 100%; margin-top: 10px; }
+  .sync-sources-head {
+    display: grid;
+    grid-template-columns: 200px 1fr 1fr 72px;
+    gap: 8px; padding: 0 2px 4px;
+    font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--slate); font-family: var(--font-ui); font-weight: 600;
+  }
+  .sync-source-row {
+    display: grid;
+    grid-template-columns: 200px 1fr 1fr 72px;
+    gap: 8px; align-items: center;
+    padding: 5px 0;
+    border-top: 1px solid var(--light-border);
+  }
+  .sync-source-name {
+    font-size: 11px; font-family: var(--font-ui);
+    color: var(--bark); font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sync-input-sm {
+    width: 100%; padding: 5px 9px;
+    border: 1px solid var(--light-border); border-radius: 4px;
+    font-size: 11px; font-family: var(--font-ui);
+    color: var(--bark); background: white; outline: none;
+  }
+  .sync-input-sm:focus { border-color: var(--clay); }
+  .sync-input-sm::placeholder { color: #c0b8ae; font-size: 10px; font-style: italic; }
+  .sync-source-btns { display: flex; gap: 5px; }
+  .btn-sync-sm {
+    padding: 4px 9px; border: none; border-radius: 3px;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+    font-family: var(--font-ui);
+  }
+  .btn-sync-sm.push { background: var(--rust); color: white; }
+  .btn-sync-sm.push:hover { background: #5e3e38; }
+  .btn-sync-sm.pull { background: var(--sage); color: white; }
+  .btn-sync-sm.pull:hover { background: #6e7835; }
+  .sync-bottom-row {
+    display: flex; gap: 10px; align-items: center;
+    margin-top: 10px; padding-top: 8px;
+    border-top: 1px solid var(--light-border);
+    flex-wrap: wrap;
+  }
+
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo-wrap">
+    <img class="logo-img" src="https://images.squarespace-cdn.com/content/v1/69b0057afa1e54693bff9ddf/c22262a8-f750-4247-b51e-56b390a6a2d2/FS_white.png?format=500w" alt="Firespike Vintage">
+  </div>
+  <div class="header-right-wrap">
+    <div class="logo-sub">Inventory Dashboard</div>
+    <div class="header-right" id="headerRight">—</div>
+  </div>
+</header>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stat-pill pill-all active" id="pill-all" onclick="quickFilter('all')">
+    <span class="pill-num" id="cnt-all">0</span>
+    <span class="pill-label">All Items</span>
+  </div>
+  <div class="stat-divider"></div>
+  <div class="stat-pill pill-listed" id="pill-listed" onclick="quickFilter('Listed')">
+    <span class="pill-num" id="cnt-listed">0</span>
+    <span class="pill-label">Listed</span>
+  </div>
+  <div class="stat-pill pill-sold" id="pill-sold" onclick="quickFilter('Sold')">
+    <span class="pill-num" id="cnt-sold">0</span>
+    <span class="pill-label">Sold</span>
+  </div>
+  <div class="stat-pill pill-pending" id="pill-pending" onclick="quickFilter('Pending')">
+    <span class="pill-num" id="cnt-pending">0</span>
+    <span class="pill-label">Pending</span>
+  </div>
+  <div class="stat-pill pill-processing" id="pill-processing" onclick="quickFilter('Needs Processing')">
+    <span class="pill-num" id="cnt-processing">0</span>
+    <span class="pill-label">Needs Processing</span>
+  </div>
+  <div class="stat-values">
+    <div class="stat-value">
+      <div class="v-num listed-val" id="listedValue">$0</div>
+      <div class="v-label">Listed Value</div>
+    </div>
+    <div class="stat-values-divider"></div>
+    <div class="stat-value">
+      <div class="v-num processing-val" id="processingValue">$0</div>
+      <div class="v-label">In Process</div>
+    </div>
+    <div class="stat-values-divider"></div>
+    <div class="stat-value">
+      <div class="v-num sold-val" id="soldValue">$0</div>
+      <div class="v-label">Sold Value</div>
+    </div>
+  </div>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls">
+  <input class="search-box" id="searchBox" type="text" placeholder="🔍  Search items…" oninput="render()">
+  <select id="sourceFilter" onchange="render()">
+    <option value="">All Sources</option>
+    <option>Firespike Vintage Website</option>
+    <option>Houston March 2026 Wins</option>
+  </select>
+  <select id="catFilter" onchange="render()">
+    <option value="">All Categories</option>
+  </select>
+  <select id="statusFilter" onchange="syncStatusFilter()">
+    <option value="">All Statuses</option>
+  </select>
+  <button class="btn btn-outline" onclick="clearAll()">Clear</button>
+  <button class="btn btn-add-item" onclick="addNewItem()">＋ Add Item</button>
+  <span class="count-label" id="countLabel"></span>
+  <div style="margin-left:auto; display:flex; align-items:center; gap:8px;">
+    <div class="view-toggle">
+      <button class="view-btn" id="btnBoard" onclick="setView('board')" title="Board view">⠿</button>
+      <button class="view-btn active" id="btnTable" onclick="setView('table')" title="List view">☰</button>
+      <button class="view-btn" id="btnGrid" onclick="setView('grid')" title="Grid view">⊞</button>
+      <button class="view-btn" id="btnDetail" onclick="setView('detail')" title="Detail view">☷</button>
+    </div>
+  </div>
+</div>
+
+<!-- GRID VIEW -->
+<div class="grid-container" id="gridView"></div>
+
+<!-- BOARD VIEW -->
+<div class="board-container" id="boardView"></div>
+
+<!-- TABLE VIEW -->
+<div class="table-container visible" id="tableView">
+  <table>
+    <thead>
+      <tr>
+        <th style="width:68px"></th>
+        <th onclick="sortBy('source')" title="Sort by source">Source / Lot ↕</th>
+        <th onclick="sortBy('name')">Item ↕</th>
+        <th onclick="sortBy('category')">Category ↕</th>
+        <th onclick="sortBy('costBasis')">Cost ↕</th>
+        <th onclick="sortBy('price')">Asking ↕</th>
+        <th>Target %</th>
+        <th onclick="sortBy('soldPrice')">Sold ↕</th>
+        <th>Actual %</th>
+        <th onclick="sortBy('status')">Status ↕</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+</div>
+
+<div class="empty-state" id="emptyState">
+  <div class="icon">🔍</div>
+  <p>No items match your filters.</p>
+</div>
+
+<!-- DETAIL VIEW -->
+<div class="detail-container" id="detailView">
+  <div class="detail-body">
+    <div class="detail-list" id="detailList"></div>
+    <div class="detail-editor" id="detailEditor">
+      <div class="detail-empty" id="detailEmpty">
+        <span style="font-size:36px;opacity:0.35">←</span>
+        <span>Select an item from the list</span>
+      </div>
+      <div class="detail-editor-inner" id="detailEditorInner" style="display:none"></div>
+    </div>
+  </div>
+  <div class="sync-panel" id="syncPanel">
+    <div class="sync-top-row">
+      <span class="sync-label" style="cursor:pointer;user-select:none" onclick="toggleSyncPanel()" title="Collapse/expand">Google Sync <span id="syncCollapseIcon">▾</span></span>
+      <input class="sync-input" id="syncScriptUrl" type="text"
+             style="flex:1;min-width:240px;max-width:480px"
+             placeholder="Apps Script Web App URL (one deployment for all sources)…"
+             value="">
+      <button class="btn btn-sync-script" onclick="saveScriptUrl()" title="Save Apps Script URL" style="background:var(--sage);color:#fff;font-weight:700">Save URL</button>
+      <button class="btn btn-sync-script" onclick="showScriptModal()" title="How to set up Google Sync">⚙ Setup</button>
+    </div>
+    <div class="sync-sources-wrap">
+      <div class="sync-sources-head">
+        <span>Source</span><span>Google Sheet URL or ID</span><span>Google Doc URL or ID</span><span></span>
+      </div>
+      <div id="syncSourceRows"></div>
+    </div>
+    <div class="sync-bottom-row">
+      <button class="btn btn-sync-push" onclick="syncPushAll()">↑ Push All</button>
+      <button class="btn btn-sync-pull" onclick="syncPullAll()">↓ Pull All</button>
+      <span class="sync-status-text" id="syncStatusText">—</span>
+    </div>
+  </div>
+</div>
+
+<!-- SCRIPT SETUP MODAL -->
+<div class="script-modal-overlay" id="scriptModalOverlay" onclick="if(event.target===this)hideScriptModal()">
+  <div class="script-modal">
+    <button class="script-modal-close" onclick="hideScriptModal()">✕</button>
+    <h3>Google Sync Setup</h3>
+    <p>One Apps Script deployment handles all your auctions — no IDs to hardcode. Each auction gets its own Sheet and Doc, and you paste their URLs into the sync panel.</p>
+    <ol>
+      <li>Open <strong>any Google Sheet</strong> (create a new one or use an existing one). Go to <strong>Extensions → Apps Script</strong>, paste the code below into <code>Code.gs</code>, and save.</li>
+      <li>Click <strong>Deploy → New deployment</strong>. Set type to <strong>Web app</strong>, execute as <strong>Me</strong>, access to <strong>Anyone</strong>. Authorize when prompted, then copy the Web App URL.</li>
+      <li>Paste that URL into the <strong>Apps Script Web App URL</strong> field in the sync panel. You only ever need one URL — it handles every auction source.</li>
+      <li>For each auction source, paste the Google Sheet URL and Google Doc URL into the corresponding row in the sync panel. You can paste the full URL — the dashboard extracts the ID automatically.</li>
+      <li>Click <strong>↑</strong> next to a source to push that auction's data, or <strong>↑ Push All</strong> to push everything at once.</li>
+    </ol>
+    <pre id="appsScriptCode">// ── Firespike Vintage Google Sync Script ──
+// One deployment handles ALL your auction sources.
+// No IDs to hardcode — sheetId and docId are sent per request.
+
+function doPost(e) {
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    const sheetId = payload.sheetId;
+    const docId   = payload.docId;
+    if (!sheetId) return jsonResponse({ status: 'error', error: 'Missing sheetId' });
+    if (payload.action === 'push') {
+      writeToSheet(sheetId, payload.items);
+      if (docId) writeToDoc(docId, payload.items);
+      return jsonResponse({ status: 'ok', count: payload.items.length });
+    }
+    return jsonResponse({ status: 'error', error: 'Unknown action' });
+  } catch(err) {
+    return jsonResponse({ status: 'error', error: err.message });
+  }
+}
+
+function doGet(e) {
+  try {
+    const sheetId = e.parameter.sheetId;
+    const docId   = e.parameter.docId;
+    if (!sheetId) return jsonResponse({ status: 'error', error: 'Missing sheetId' });
+    if (e.parameter.action === 'pull') {
+      const sheetItems = readFromSheet(sheetId);
+      const docDescs   = docId ? readFromDoc(docId) : [];
+      const merged = sheetItems.map(row => {
+        const desc = docDescs.find(d => d.lot && d.lot === row.lot)
+                  || docDescs.find(d => d.name && d.name.toLowerCase() === (row.name||'').toLowerCase())
+                  || {};
+        return { ...row, igDesc: desc.igDesc || '', webDesc: desc.webDesc || '' };
+      });
+      return jsonResponse({ status: 'ok', items: merged });
+    }
+    return jsonResponse({ status: 'error', error: 'Unknown action' });
+  } catch(err) {
+    return jsonResponse({ status: 'error', error: err.message });
+  }
+}
+
+function writeToSheet(sheetId, items) {
+  const ss = SpreadsheetApp.openById(sheetId);
+  let sheet = ss.getSheetByName('Inventory') || ss.insertSheet('Inventory');
+  sheet.clearContents();
+  const headers = ['ID','Lot','Source','Name','Category','Cost Basis','Asking Price','Sold Price','Status','Notes'];
+  sheet.appendRow(headers);
+  items.forEach(i => {
+    sheet.appendRow([i.id, i.lot||'', i.source||'', i.name||'', i.category||'',
+      i.costBasis||0, i.price||0, i.soldPrice||0, i.status||'', i.notes||'']);
+  });
+}
+
+function writeToDoc(docId, items) {
+  const doc  = DocumentApp.openById(docId);
+  const body = doc.getBody();
+  body.clear();
+  const source = items[0] && items[0].source ? items[0].source : 'Firespike Vintage';
+  body.appendParagraph(source + ' — Product Descriptions')
+      .setHeading(DocumentApp.ParagraphHeading.HEADING1);
+  items.forEach(i => {
+    if (!i.igDesc && !i.webDesc) return;
+    const header = (i.lot ? i.lot + ' — ' : '') + (i.name || 'Untitled');
+    body.appendParagraph(header).setHeading(DocumentApp.ParagraphHeading.HEADING2);
+    if (i.igDesc) {
+      body.appendParagraph('Instagram:').setBold(true);
+      body.appendParagraph(i.igDesc);
+    }
+    if (i.webDesc) {
+      body.appendParagraph('Website:').setBold(true);
+      body.appendParagraph(i.webDesc);
+    }
+  });
+}
+
+function readFromSheet(sheetId) {
+  const ss = SpreadsheetApp.openById(sheetId);
+  const sheet = ss.getSheetByName('Inventory');
+  if (!sheet) return [];
+  const rows = sheet.getDataRange().getValues();
+  if (rows.length < 2) return [];
+  const headers = rows[0].map(h => String(h).toLowerCase().replace(/\s+/g,'_'));
+  return rows.slice(1).map(row => {
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = row[i]);
+    return {
+      id: Number(obj.id) || 0,
+      lot: String(obj.lot||''), source: String(obj.source||''),
+      name: String(obj.name||''), category: String(obj.category||''),
+      costBasis: Number(obj.cost_basis)||0, price: Number(obj.asking_price)||0,
+      soldPrice: Number(obj.sold_price)||0, status: String(obj.status||''),
+      notes: String(obj.notes||'')
+    };
+  });
+}
+
+function readFromDoc(docId) {
+  const doc   = DocumentApp.openById(docId);
+  const body  = doc.getBody();
+  const text  = body.getText();
+  const items = []; let cur = null;
+  text.split('\n').forEach(line => {
+    line = line.trim();
+    if (!line) return;
+    const lotMatch = line.match(/^(Lot\s+\S+)\s+[—-]\s+(.+)$/i);
+    if (lotMatch) {
+      if (cur) items.push(cur);
+      cur = { lot: lotMatch[1], name: lotMatch[2], igDesc: '', webDesc: '' };
+    } else if (cur) {
+      if (line === 'Instagram:')    cur._mode = 'ig';
+      else if (line === 'Website:') cur._mode = 'web';
+      else if (cur._mode === 'ig')  cur.igDesc  += (cur.igDesc  ? '\n' : '') + line;
+      else if (cur._mode === 'web') cur.webDesc += (cur.webDesc ? '\n' : '') + line;
+    }
+  });
+  if (cur) items.push(cur);
+  return items;
+}
+
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+    <button class="btn btn-add-item" onclick="copyScriptCode()" style="margin-top:14px">Copy Script Code</button>
+  </div>
+</div>
+
+
+<!-- FOOTER -->
+<footer>
+  <span id="savedLabel">Click any title, price, or category to edit. Changes save automatically.</span>
+  <input type="file" id="importInput" accept=".csv" style="display:none"
+         onchange="if(this.files[0]){importCSV(this.files[0]);this.value='';}">
+  <button class="btn btn-outline" onclick="document.getElementById('importInput').click()">Import CSV</button>
+  <button class="btn btn-outline" onclick="exportCSV()">Export CSV</button>
+  <button class="btn btn-outline" onclick="resetAll()">Reset Defaults</button>
+</footer>
+
+<script>
+// ─────────────────────────────────────────────────────────────────
+// GLOBAL: Apps Script URL (var so inline handlers can read/write it)
+var firespikeScriptUrl = (localStorage.getItem('firespike_sync_script_url') || '').trim();
+
+// ─────────────────────────────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────────────────────────────
+const BASE = 'https://images.squarespace-cdn.com/content/v1/69b0057afa1e54693bff9ddf/';
+
+const DEFAULTS = [
+  // ── Firespike Vintage Website (IDs 1–32) ──────────────────────
+  { id:1,  name:"G-Plan Fresco Teak Highboard / Cocktail Cabinet — circa 1960s",                  category:"Credenzas", price:1850, costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"cf6b8abb-5f5e-4190-87b6-5c09bc94bf05/IMG_7228.jpeg",       defaultStatus:"Listed" },
+  { id:2,  name:"Mid-Century Mahogany Curved-Front Tall Chest — circa 1950s–60s",                 category:"Dressers",  price:850,  costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"bc231e7b-3f5c-4995-9561-dc476a04e2f7/IMG_7398.jpeg",       defaultStatus:"Listed" },
+  { id:3,  name:"Danish Oak Drop-Leaf Table with Ox-Art Ceramic Tile Top",                         category:"Tables",    price:450,  costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"f5988781-0d93-4aba-8e72-7a95c160affc/IMG_7483.jpeg",       defaultStatus:"Listed" },
+  { id:4,  name:"1960s Danish Teak Compact Sideboard Record Cabinet",                              category:"Credenzas", price:1250, costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"b67582ec-8d91-4f7e-a937-a809bc431710/IMG_7456.jpeg",       defaultStatus:"Listed" },
+  { id:5,  name:'"Sauna" — Unsigned Large-Scale Acrylic on Canvas',                               category:"Art",       price:850,  costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"ee13a9c9-b37c-47dd-a275-a01a85a50db9/IMG_7503.jpeg",       defaultStatus:"Listed" },
+  { id:6,  name:"Alf Italia Walnut & Zebrano Wood Nightstand / File Cabinet",                      category:"Objects",   price:200,  costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"b56cd16b-c7a4-4ec9-a119-b5311879d6ec/IMG_4742.jpeg",       defaultStatus:"Listed" },
+  { id:7,  name:"Signed Abstract Print — Mixed Media on Paper",                                    category:"Art",       price:150,  costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"db3212f7-64ea-4321-8af7-84641dfbaf79/IMG_7518.jpeg",       defaultStatus:"Listed" },
+  { id:8,  name:"1970s Scandinavian Tufted Leather Armchairs — Pair",                              category:"Seating",   price:1600, costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"53ebedaf-cc68-4cd5-92c7-f4b66ca36bc6/IMG_6621.jpeg",       defaultStatus:"Listed" },
+  { id:9,  name:"Vintage Teak 4-Drawer Chest — Scandinavian, circa 1960s",                        category:"Dressers",  price:850,  costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"26dea24d-84f8-43cb-876d-0a0f043a01f0/IMG_7426.jpeg",       defaultStatus:"Listed" },
+  { id:10, name:"Danish Oak Corner Cabinet with Leaded Glass Door & Drop Front",                   category:"Credenzas", price:600,  costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"1f32f5db-b0ac-46ae-8a8e-14324c686b7c/IMG_7259.jpeg",       defaultStatus:"Listed" },
+  { id:11, name:"Large-Scale Framed Handmade Paper Work",                                          category:"Art",       price:1250, costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"d707a16e-d9ba-4742-936b-86517b3ff5ea/IMG_7507.jpeg",       defaultStatus:"Listed" },
+  { id:12, name:"1960s British Teak Six-Drawer Dresser — Tapered Oak Legs & Sculpted Oval Pulls", category:"Dressers",  price:1650, costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"ef7ed1fe-21ff-413d-8b10-e452c84b19d6/TwoTone+tall.jpg",    defaultStatus:"Listed" },
+  { id:13, name:"Swedish Elm & Birch Burlwood Sideboard — circa 1950s",                           category:"Credenzas", price:750,  costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"1f2b3737-a9d9-4736-971b-72431238d3ef/SwedishCredenza_tall.jpg", defaultStatus:"Listed" },
+  { id:14, name:"G-Plan Tola Tallboy Chest of Drawers — Tola Wood & Cream Lacquer, circa 1960s",  category:"Dressers",  price:700,  costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"23dfdecb-1ecb-4b0a-b146-b1e8e17605be/IMG_6127.jpeg",       defaultStatus:"Listed" },
+  { id:15, name:"Vintage Danish Modern Bookshelf / Wall Unit by Brande Møbelindustri",             category:"Bookcases", price:1750, costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"89a78b31-5a12-4ab5-908a-8c1b6fc609ec/IMG_5553.jpeg",       defaultStatus:"Listed" },
+  { id:16, name:"Scandinavian Beech Bar Cart with Bentwood Arch Handles — circa 1970s–1980s",     category:"Objects",   price:225,  costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"df98f652-896c-4feb-b7af-2226e11a839f/IMG_6674.jpeg",       defaultStatus:"Listed" },
+  { id:17, name:"Scandinavian Teak Lounge Chair and Ottoman — Black Performance Velvet",           category:"Seating",   price:1600, costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"5b3658ba-3b90-4fac-a0a8-5d81b0d8165a/F9999A13-0A65-4BAD-886A-948D345AD992.jpeg", defaultStatus:"Listed" },
+  { id:18, name:"Antique Indian Pitara / Dowry Chest — Acacia, Iron & Brass, circa late 19th century", category:"Objects", price:650, costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"2a86c0e6-6db5-4760-b1d2-c1d01dde131b/chest_square.jpg", defaultStatus:"Listed" },
+  { id:19, name:"Mission Style Quarter-Sawn Oak Bookcase with Leaded Glass Doors",                category:"Bookcases", price:550,  costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"21cbbb1e-15dc-472d-82e0-9d0ee45396ab/IMG_4179+copy.jpg",   defaultStatus:"Listed" },
+  { id:20, name:"Jentique Teak Drop-Front Secretary Desk",                                         category:"Tables",    price:750,  costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"32cfdc6d-63eb-4385-879b-2f51b0a5c34a/IMG_6849.jpeg",       defaultStatus:"Listed" },
+  { id:21, name:'1970s Göte Möbler "Relax II" Lounge Chair',                                     category:"Seating",   price:750,  costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"b06e3b1e-0e88-4699-9e1a-9aafd61e5074/IMG_6568.JPG",        defaultStatus:"Sold" },
+  { id:22, name:"Pair of Danish Rosewood and Golden Ochre Velvet Armchairs",                      category:"Seating",   price:1800, costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"e67c5350-b995-421a-86e4-4b0621cd3c1b/IMG_4678.jpeg",       defaultStatus:"Sold" },
+  { id:23, name:"G-Plan Fresco Tall Bookcase / Wall Unit — Solid Teak, circa 1960",              category:"Bookcases", price:750,  costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"5254b4cb-6ef5-4e87-ac64-b56084967742/IMG_4248.jpeg",       defaultStatus:"Sold" },
+  { id:24, name:"Post-Modern Green Marble Dining Table with Leather Pedestal Base",               category:"Tables",    price:950,  costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"c9afcbf9-f609-4a06-9c6c-2b150c6d242a/6DABD668-D660-486B-AD81-973B6D8DE8BE.jpeg", defaultStatus:"Sold" },
+  { id:25, name:"Kimball Furniture Oak Bentwood Two-Seater Settee",                               category:"Seating",   price:850,  costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"3803a572-8343-4239-86f5-01d932d91e09/Kimball_wide_2.jpg",  defaultStatus:"Sold" },
+  { id:26, name:"AB Glas & Trä Enamel Tile Console Table",                                       category:"Tables",    price:650,  costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"26000c3f-cfd3-4e0d-a03f-382c9a2d78fb/BlackConsole_tall.PNG", defaultStatus:"Sold" },
+  { id:27, name:"Danish Oak Lounge Chair — Green Stripe Upholstery, Freshly Upholstered",        category:"Seating",   price:2250, costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"453493a9-f39c-4f4f-b0fa-cdf93aeb79b9/StripedWide.PNG",     defaultStatus:"Sold" },
+  { id:28, name:"Elliotts of Newbury Teak Sideboard — Six Drawers with Reeded Fronts",           category:"Credenzas", price:1750, costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"626fba77-8d7a-4a24-92ed-0e4c4730bb80/003EE033-A6E4-44FA-B1AC-DFE75C502DCD.png", defaultStatus:"Sold" },
+  { id:29, name:"Austinsuite Teak Sideboard — Great Britain, circa 1960s",                       category:"Credenzas", price:1950, costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"84f1c452-8ab2-400e-a6b5-12d1beca7648/27B2CDE2-4F6C-4C10-B355-6D8C1E83FAF0.png", defaultStatus:"Sold" },
+  { id:30, name:"G-Plan Teak Extending Dining Table and Six Chairs, circa 1960s",                category:"Tables",    price:2700, costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"1be52468-3ee9-4d28-9f55-beb7d9bb7b4f/16BA5A36-1E84-4AE5-923A-3303CCC1B6D8.jpeg", defaultStatus:"Sold" },
+  { id:31, name:"Danish Teak Sideboard with Parquetry Doors and Sculpted Pulls",                 category:"Credenzas", price:1750, costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"71570dfc-8040-4cff-847a-1ed8c46bd622/Diamond_2.jpg",        defaultStatus:"Sold" },
+  { id:32, name:"Pair of Vintage Danish Teak Armchairs — circa 1960s",                           category:"Seating",   price:1200, costBasis:0, bidPrice:0, lot:"", source:"Firespike Vintage Website", img:BASE+"b929f800-8e0b-480f-a171-44d3b6969900/IMG_6203.jpeg",        defaultStatus:"Sold" },
+
+  // ── Houston March 2026 Wins (IDs 101–125) ─────────────────────
+  { id:101, name:"Italian Zebra Pattern Glazed Pottery Bowl / Charger",                            category:"Objects",   price:65,   costBasis:41,   bidPrice:30,  lot:"Lot 0054",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:102, name:"Art Deco Style Pair of Wood Lamps",                                              category:"Lighting",  price:110,  costBasis:68,   bidPrice:50,  lot:"Lot 0245",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:103, name:'Nancy Denison "Mountain Suite: Curve" 162 of 225',                               category:"Art",       price:150,  costBasis:95,   bidPrice:70,  lot:"Lot 0032",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:104, name:"Danish Gothic-Arch Wall Mirror — Oak Frame with Leaded Stained Glass",           category:"Objects",   price:265,  costBasis:169,  bidPrice:125, lot:"Lot 0143",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:105, name:"Danish Modern Round Oak Coffee Table — Pedestal Base",                            category:"Tables",    price:375,  costBasis:237,  bidPrice:175, lot:"Lot 0121",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:106, name:"Fabian Danish Modern Nest of 3 Tables — Teak",                                   category:"Tables",    price:375,  costBasis:237,  bidPrice:175, lot:"Lot 0126",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:107, name:"Danish Oak Display Cabinet with Leaded Glass Doors and Drawers",                  category:"Bookcases", price:425,  costBasis:271,  bidPrice:200, lot:"Lot 0164",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:108, name:"Mid Century Modern Two Tier Round Coffee Table",                                  category:"Tables",    price:480,  costBasis:304,  bidPrice:225, lot:"Lot 0282",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:109, name:"Mid-Century Display Cabinet — Tambour Door, Sliding Glass Doors",                category:"Bookcases", price:585,  costBasis:372,  bidPrice:275, lot:"Lot 0019",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:110, name:"Danish Modern Occasional Cabinet — Teak",                                        category:"Objects",   price:745,  costBasis:474,  bidPrice:350, lot:"Lot 0210",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:111, name:"Pair of Guy Rogers Lounge Chairs",                                               category:"Seating",   price:745,  costBasis:474,  bidPrice:350, lot:"Lot 0316",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:112, name:"Nathan Furniture Trinity Nesting Coffee Tables — Glass Top, circa 1960s",         category:"Tables",    price:850,  costBasis:541,  bidPrice:400, lot:"Lot 0016",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:113, name:"Danish Oak Sideboard / Cocktail Cabinet",                                        category:"Credenzas", price:850,  costBasis:541,  bidPrice:400, lot:"Lot 0047",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:114, name:"Danish Oak Bookcase / Wall Unit — Two-Piece",                                    category:"Bookcases", price:850,  costBasis:541,  bidPrice:400, lot:"Lot 0138",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:115, name:'Finn Østergaard "Albert" Lounge Chairs & Ottomans — Pair',                       category:"Seating",   price:850,  costBasis:541,  bidPrice:400, lot:"Lot 0144",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:116, name:"G-Plan Teak Oval Dining Table with Extension Leaf",                              category:"Tables",    price:850,  costBasis:541,  bidPrice:400, lot:"Lot 0076A", source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:117, name:'Ekornes "Stressless" Three-Seat Sofa — Ash & Navy Leather',                      category:"Seating",   price:850,  costBasis:541,  bidPrice:400, lot:"Lot 0230",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:118, name:"Danish Modern Teak Dining Table — Trestle Base",                                 category:"Tables",    price:960,  costBasis:609,  bidPrice:450, lot:"Lot 0105",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:119, name:"Danish Wingback Three-Seat Sofa — Champagne Velvet",                             category:"Seating",   price:1175, costBasis:744,  bidPrice:550, lot:"Lot 0327",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:120, name:"Mid-Century Modern Teak Sideboard / Credenza",                                   category:"Credenzas", price:1385, costBasis:880,  bidPrice:650, lot:"Lot 0193",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:121, name:"Oak Sliding Door Highboard / Cocktail Cabinet",                                  category:"Credenzas", price:1490, costBasis:947,  bidPrice:700, lot:"Lot 0168",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:122, name:"Danish Modern Teak Sideboard on Sleigh Base",                                    category:"Credenzas", price:1600, costBasis:1015, bidPrice:750, lot:"Lot 0103",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:123, name:"Danish Modern Teak Credenza with Sliding Doors",                                 category:"Credenzas", price:1600, costBasis:1015, bidPrice:750, lot:"Lot 0104",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+  { id:124, name:"Kaagaard Danish Modern Six-Drawer Chest — Teak",                                 category:"Dressers",  price:0,    costBasis:0,    bidPrice:0,   lot:"Lot 0329",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing", defaultNotes:"PAID SEPARATELY — paid directly by JR outside of initial invoice. Bid price and cost breakdown to be confirmed." },
+  { id:125, name:"Danish Modern Teak Bow-Front Credenza",                                          category:"Credenzas", price:1810, costBasis:1150, bidPrice:850, lot:"Lot 0102",  source:"Houston March 2026 Wins", img:null, defaultStatus:"Needs Processing" },
+];
+
+// ─── STATE ────────────────────────────────────────────────────────
+let items = [];
+let currentView = 'table';
+let sortKey = 'source', sortDir = 1;
+let activeQuickFilter = 'all';
+const STORE_KEY = 'firespike_v3';
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+    // Try migrating v2 data (status + notes only)
+    const v2 = !saved.length ? JSON.parse(localStorage.getItem('firespike_v2') || '[]') : [];
+    items = DEFAULTS.map(d => {
+      const s = saved.find(x => x.id === d.id) || v2.find(x => x.id === d.id);
+      return {
+        ...d,
+        name:      s?.name      ?? d.name,
+        category:  s?.category  ?? d.category,
+        price:     s?.price     ?? d.price,
+        costBasis: s?.costBasis ?? d.costBasis,
+        soldPrice: s?.soldPrice ?? 0,
+        status:    s?.status    ?? d.defaultStatus,
+        notes:     s?.notes     ?? d.defaultNotes ?? '',
+        igDesc:    s?.igDesc    ?? '',
+        webDesc:   s?.webDesc   ?? '',
+      };
+    });
+  } catch { items = DEFAULTS.map(d => ({ ...d, status: d.defaultStatus, notes: d.defaultNotes ?? '', })); }
+}
+
+function save() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(
+    items.map(i => ({ id: i.id, name: i.name, category: i.category, price: i.price, costBasis: i.costBasis, soldPrice: i.soldPrice || 0, status: i.status, notes: i.notes, igDesc: i.igDesc || '', webDesc: i.webDesc || '' }))
+  ));
+  document.getElementById('savedLabel').textContent = 'Saved ' + new Date().toLocaleTimeString();
+}
+
+function resetAll() {
+  if (!confirm('Reset all statuses and notes to defaults?')) return;
+  localStorage.removeItem(STORE_KEY);
+  load(); render(); updateStats();
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────
+const DEFAULT_CATEGORIES = ['Credenzas','Dressers','Bookcases','Seating','Tables','Lighting','Objects','Art'];
+const DEFAULT_STATUSES   = ['Listed','Sold','Pending','Needs Processing'];
+const SOURCES = [...new Set(DEFAULTS.map(d => d.source))];
+const CUSTOM_CAT_KEY = 'firespike_custom_cats';
+const CUSTOM_ST_KEY  = 'firespike_custom_statuses';
+const STATUS_GROUP_KEY = 'firespike_status_groups';
+
+// Default group assignments — 'listed' | 'in-process' | 'sold'
+const DEFAULT_STATUS_GROUPS = {
+  'Listed':           'listed',
+  'Pending':          'listed',
+  'Needs delivery':   'listed',
+  'Needs pickup':     'listed',
+  'Needs Processing': 'in-process',
+  'Needs repair':     'in-process',
+  'Out for repair':   'in-process',
+  'Sold':             'sold',
+};
+
+function getStatusGroup(status) {
+  const custom = JSON.parse(localStorage.getItem(STATUS_GROUP_KEY) || '{}');
+  return custom[status] ?? DEFAULT_STATUS_GROUPS[status] ?? 'listed';
+}
+function setStatusGroup(status, group) {
+  const custom = JSON.parse(localStorage.getItem(STATUS_GROUP_KEY) || '{}');
+  custom[status] = group;
+  localStorage.setItem(STATUS_GROUP_KEY, JSON.stringify(custom));
+}
+
+function getCategories() {
+  const custom = JSON.parse(localStorage.getItem(CUSTOM_CAT_KEY) || '[]');
+  return [...DEFAULT_CATEGORIES, ...custom.filter(c => !DEFAULT_CATEGORIES.includes(c))];
+}
+function getStatuses() {
+  const custom = JSON.parse(localStorage.getItem(CUSTOM_ST_KEY) || '[]');
+  return [...DEFAULT_STATUSES, ...custom.filter(s => !DEFAULT_STATUSES.includes(s))];
+}
+function addCustom(type, defaultVal) {
+  const val = prompt(`New ${type} name:`, defaultVal || '').trim();
+  if (!val) return null;
+  const key = type === 'category' ? CUSTOM_CAT_KEY : CUSTOM_ST_KEY;
+  const existing = JSON.parse(localStorage.getItem(key) || '[]');
+  if (!existing.includes(val)) { existing.push(val); localStorage.setItem(key, JSON.stringify(existing)); }
+  return val;
+}
+
+function addCustomStatus() {
+  const val = (prompt('New status name:') || '').trim();
+  if (!val) return null;
+  // If not in the built-in group map, ask which total it should count toward
+  if (!(val in DEFAULT_STATUS_GROUPS)) {
+    const raw = (prompt(
+      'Which value total should "' + val + '" count toward?\n\n' +
+      '  L  \u2014  Listed  (active, ready to sell)\n' +
+      '  P  \u2014  In Process  (needs work before listing)\n' +
+      '  S  \u2014  Sold',
+      'L'
+    ) || 'L').trim().toUpperCase();
+    setStatusGroup(val, raw[0] === 'S' ? 'sold' : raw[0] === 'P' ? 'in-process' : 'listed');
+  }
+  const existing = JSON.parse(localStorage.getItem(CUSTOM_ST_KEY) || '[]');
+  if (!existing.includes(val)) { existing.push(val); localStorage.setItem(CUSTOM_ST_KEY, JSON.stringify(existing)); }
+  return val;
+}
+
+function populateCatFilter() {
+  const sel = document.getElementById('catFilter');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">All Categories</option>' +
+    getCategories().map(c => `<option${c===cur?' selected':''}>${c}</option>`).join('');
+}
+function populateStatusFilter() {
+  const sel = document.getElementById('statusFilter');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">All Statuses</option>' +
+    getStatuses().map(s => `<option${s===cur?' selected':''}>${s}</option>`).join('');
+}
+
+function statusClass(s) {
+  if (s === 'Listed')           return 's-listed';
+  if (s === 'Sold')             return 's-sold';
+  if (s === 'Pending')          return 's-pending';
+  if (s === 'Needs Processing') return 's-processing';
+  return '';
+}
+function badgeClass(s) {
+  if (s === 'Listed')           return 'badge-listed';
+  if (s === 'Sold')             return 'badge-sold';
+  if (s === 'Pending')          return 'badge-pending';
+  if (s === 'Needs Processing') return 'badge-processing';
+  return '';
+}
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function imgUrl(url) { return url + '?format=500w'; }
+
+// Short display label for source
+function sourceShort(src) {
+  if (src === 'Firespike Vintage Website') return 'Website';
+  if (src === 'Houston March 2026 Wins')   return 'HOU Mar 26';
+  return src.length > 18 ? src.slice(0,16) + '…' : src;
+}
+
+function changeStatus(id, val) {
+  if (val === '__ADD__') {
+    const newVal = addCustomStatus();
+    if (!newVal) { render(); return; }
+    val = newVal;
+    populateStatusFilter();
+  }
+  const it = items.find(i => i.id === id); if (!it) return;
+  it.status = val; save(); updateStats();
+  const badge = document.querySelector(`[data-badge="${id}"]`);
+  if (badge) { badge.textContent = val; badge.className = 'status-badge ' + badgeClass(val); }
+  document.querySelectorAll(`[data-status-sel="${id}"]`).forEach(sel => {
+    sel.value = val;
+    sel.className = (sel.classList.contains('status-select-card') ? 'status-select-card' : 'status-select-table') + ' ' + statusClass(val);
+  });
+  // Keep all views in sync
+  syncAllViews(id);
+}
+function changeCategory(id, val) {
+  if (val === '__ADD__') {
+    const newVal = addCustom('category');
+    if (!newVal) { render(); return; }
+    val = newVal;
+    populateCatFilter();
+  }
+  const it = items.find(i => i.id === id); if (!it) return;
+  it.category = val; save();
+  document.querySelectorAll(`[data-cat-sel="${id}"]`).forEach(sel => sel.value = val);
+  const badge = document.querySelector(`[data-cat-badge="${id}"]`);
+  if (badge) badge.textContent = val;
+  syncAllViews(id);
+}
+function changeNotes(id, val) {
+  const it = items.find(i => i.id === id); if (!it) return;
+  it.notes = val; save();
+  syncAllViews(id);
+}
+
+
+// ─── CROSS-VIEW SYNC ─────────────────────────────────────────────
+// Called after any field save. Updates every rendered view so data
+// stays consistent without a full page re-render.
+function syncAllViews(id) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+
+  // ── 1. Update all data-item-field spans across list + detail ───
+  // Skip any span that is currently being edited by the user.
+  document.querySelectorAll(`[data-item-id="${id}"][data-item-field]`).forEach(span => {
+    if (span.dataset.numEditing) return;
+    if (document.activeElement === span && span.isContentEditable) return;
+    const f = span.dataset.itemField;
+    if      (f === 'name')      span.textContent = item.name;
+    else if (f === 'price')     span.innerHTML = '$' + Number(item.price).toLocaleString();
+    else if (f === 'costBasis') span.innerHTML = item.costBasis > 0
+        ? '$' + Number(item.costBasis).toFixed(2) : 'Add…';
+    else if (f === 'soldPrice') span.innerHTML = (item.soldPrice||0) > 0
+        ? '$' + Number(item.soldPrice).toLocaleString() : 'Add…';
+  });
+
+  // ── 2. Refresh margin cells in the table row ───────────────────
+  const tr = document.querySelector(`tr[data-row-id="${id}"]`);
+  if (tr) {
+    const marginCells = tr.querySelectorAll('.margin-cell');
+    if (marginCells.length >= 2) {
+      const setM = (cell, pct) => {
+        cell.textContent = pct !== null ? pct.toFixed(1) + '%' : '—';
+        cell.classList.remove('margin-good', 'margin-bad');
+        if (pct !== null) {
+          if (pct >= 57) cell.classList.add('margin-good');
+          else if (pct < 30) cell.classList.add('margin-bad');
+        }
+      };
+      const tPct = (item.price > 0 && item.costBasis > 0)
+        ? (item.price - item.costBasis) / item.costBasis * 100 : null;
+      const aPct = ((item.soldPrice||0) > 0 && item.costBasis > 0)
+        ? (item.soldPrice - item.costBasis) / item.costBasis * 100 : null;
+      setM(marginCells[0], tPct);
+      setM(marginCells[1], aPct);
+    }
+    // Sync status select + notes input in table row
+    const statusSel = tr.querySelector(`[data-status-sel="${id}"]`);
+    if (statusSel) {
+      statusSel.value = item.status;
+      statusSel.className = (statusSel.classList.contains('status-select-card')
+        ? 'status-select-card' : 'status-select-table') + ' ' + statusClass(item.status);
+    }
+    const notesInput = tr.querySelector('.notes-input-table');
+    if (notesInput && document.activeElement !== notesInput) notesInput.value = item.notes || '';
+    const catSel = tr.querySelector(`[data-cat-sel="${id}"]`);
+    if (catSel) catSel.value = item.category;
+  }
+
+  // ── 3. Re-render the grid card ─────────────────────────────────
+  const card = document.querySelector(`#gridView .card[data-card-id="${id}"]`);
+  if (card) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = cardHTML(item).trim();
+    card.replaceWith(tmp.firstChild);
+  }
+
+  // ── 4. Re-render the board (handles column changes for status) ─
+  if (document.querySelector('#boardView [data-board-id]') || currentView === 'board') {
+    renderBoard();
+  }
+
+  // ── 5. Sync detail view ────────────────────────────────────────
+  updateDetailPriceDisplay(id);
+
+  if (id === selectedDetailId) {
+    // Header name
+    const h = document.getElementById('detailHeaderName');
+    if (h) h.textContent = item.name;
+
+    // Status badge in detail header
+    const statusBadge = document.querySelector('#detailEditorInner .status-select-table');
+    if (statusBadge && statusBadge.tagName === 'SELECT') {
+      statusBadge.value = item.status;
+      statusBadge.className = 'status-select-table ' + statusClass(item.status);
+    }
+
+    // Notes textarea in detail editor
+    const detailNotes = document.querySelector('#detailEditorInner .detail-textarea:not(#igDescTA_' + id + '):not(#webDescTA_' + id + ')');
+    if (detailNotes && document.activeElement !== detailNotes) detailNotes.value = item.notes || '';
+  }
+
+  // Re-render detail list sidebar (status color / name may have changed)
+  if (currentView === 'detail') {
+    renderDetailList();
+  }
+}
+
+// ─── INLINE EDITING ──────────────────────────────────────────────
+
+// Text fields: make contenteditable on hover so the browser places the cursor
+// at the exact click position naturally — no coordinate math needed.
+function prepareTextEdit(el) {
+  if (!el.isContentEditable) el.contentEditable = 'true';
+}
+function unprepareTextEdit(el) {
+  if (el.isContentEditable && document.activeElement !== el) el.contentEditable = 'false';
+}
+function beginTextEdit(el, id, field) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  const oldVal = item[field] || '';
+  const originalText = oldVal;
+
+  function onKey(ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); el.blur(); }
+    if (ev.key === 'Escape') {
+      el.removeEventListener('keydown', onKey);
+      el.removeEventListener('blur', commit);
+      el.textContent = originalText;
+      el.contentEditable = 'false';
+    }
+  }
+  function commit() {
+    el.removeEventListener('keydown', onKey);
+    const val = el.textContent.trim();
+    el.contentEditable = 'false';
+    el.textContent = val || originalText;
+    if (val !== oldVal) {
+      listUndoStack.push({ id, field, oldVal, newVal: val });
+      listRedoStack = [];
+      updateListUndoRedo();
+    }
+    saveField(id, field, val || originalText);
+    updateStats();
+  }
+  el.addEventListener('blur', commit, { once: true });
+  el.addEventListener('keydown', onKey);
+}
+
+// Number fields: use prepareTextEdit/unprepareTextEdit for hover (same as name).
+// beginNumEdit sets up numeric commit — strips $/, commas, parses on save.
+function beginNumEdit(el, id, field) {
+  if (el.dataset.numEditing) return; // already active
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  el.dataset.numEditing = '1';
+  const isCents = field === 'costBasis' || field === 'soldPrice';
+  const oldVal = item[field] || 0;
+  const originalHTML = el.innerHTML;
+
+  function onKey(ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); el.blur(); }
+    if (ev.key === 'Escape') {
+      el.removeEventListener('keydown', onKey);
+      el.removeEventListener('blur', commit);
+      delete el.dataset.numEditing;
+      el.innerHTML = originalHTML;
+      el.contentEditable = 'false';
+    }
+  }
+  function commit() {
+    el.removeEventListener('keydown', onKey);
+    delete el.dataset.numEditing;
+    const raw = el.textContent.replace(/[^0-9.]/g, '');
+    const val = isCents ? parseFloat(raw) || 0 : parseInt(raw) || 0;
+    el.contentEditable = 'false';
+    saveField(id, field, val);
+    applyListFieldDisplay(id, field, val, el);
+    updateStats();
+    if (val !== oldVal) {
+      listUndoStack.push({ id, field, oldVal, newVal: val });
+      listRedoStack = [];
+      updateListUndoRedo();
+    }
+  }
+  el.addEventListener('blur', commit, { once: true });
+  el.addEventListener('keydown', onKey);
+}
+
+
+function saveField(id, field, val) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  item[field] = val;
+  save();
+  syncAllViews(id);
+}
+
+// ─── LIST VIEW UNDO / REDO ────────────────────────────────────────
+let listUndoStack = [];
+let listRedoStack = [];
+
+// Update a specific editable cell's display text and refresh margin cells in that row
+function applyListFieldDisplay(id, field, val, el) {
+  const span = el || document.querySelector(`[data-item-id="${id}"][data-item-field="${field}"]`);
+  if (span) {
+    if (field === 'price') span.innerHTML = '$' + Number(val).toLocaleString();
+    else if (field === 'costBasis') span.innerHTML = val > 0 ? '$' + Number(val).toFixed(2) : 'Add…';
+    else if (field === 'soldPrice') span.innerHTML = val > 0 ? '$' + Number(val).toLocaleString() : 'Add…';
+    else span.innerHTML = esc(String(val));
+    if (field === 'price' || field === 'costBasis' || field === 'soldPrice') {
+      const row = span.closest('tr');
+      if (row) {
+        const marginCells = row.querySelectorAll('.margin-cell');
+        const it = items.find(i => i.id === id);
+        if (it && marginCells.length >= 2) {
+          const setMargin = (cell, pct) => {
+            cell.textContent = pct !== null ? pct.toFixed(1) + '%' : '—';
+            cell.classList.remove('margin-good', 'margin-bad');
+            if (pct !== null) {
+              if (pct >= 57) cell.classList.add('margin-good');
+              else if (pct < 30) cell.classList.add('margin-bad');
+            }
+          };
+          const tPct = (it.price > 0 && it.costBasis > 0)
+            ? (it.price - it.costBasis) / it.costBasis * 100 : null;
+          const hasSold = it.soldPrice > 0;
+          const aPct = (hasSold && it.costBasis > 0)
+            ? (it.soldPrice - it.costBasis) / it.costBasis * 100 : null;
+          setMargin(marginCells[0], tPct);
+          setMargin(marginCells[1], aPct);
+        }
+      }
+    }
+  }
+}
+
+function undoListEdit() {
+  if (!listUndoStack.length) return;
+  const entry = listUndoStack.pop();
+  listRedoStack.push(entry);
+  saveField(entry.id, entry.field, entry.oldVal);
+  applyListFieldDisplay(entry.id, entry.field, entry.oldVal);
+  updateStats();
+  updateListUndoRedo();
+}
+
+function redoListEdit() {
+  if (!listRedoStack.length) return;
+  const entry = listRedoStack.pop();
+  listUndoStack.push(entry);
+  saveField(entry.id, entry.field, entry.newVal);
+  applyListFieldDisplay(entry.id, entry.field, entry.newVal);
+  updateStats();
+  updateListUndoRedo();
+}
+
+function updateListUndoRedo() {
+  const hasUndo = listUndoStack.length > 0;
+  const hasRedo = listRedoStack.length > 0;
+  if (!hasUndo && !hasRedo) { hideListUndoRedo(); return; }
+
+  // Single flex container so buttons are always side-by-side with no overlap
+  let wrap = document.getElementById('listUndoRedoWrap');
+  if (!wrap) {
+    wrap = document.createElement('div');
+    wrap.id = 'listUndoRedoWrap';
+    wrap.style.cssText = [
+      'position:fixed','bottom:86px','right:32px',
+      'display:flex','gap:8px','align-items:center',
+      'z-index:9998',
+      'transition:opacity 0.2s, transform 0.2s',
+    ].join(';');
+
+    const mkBtn = (id) => {
+      const b = document.createElement('button');
+      b.id = id;
+      b.style.cssText = [
+        'height:36px','padding:0 14px','border-radius:18px',
+        'background:var(--bark)','color:var(--cream)',
+        'border:none','font-size:12px','font-weight:600',
+        'font-family:var(--font-ui)','letter-spacing:0.5px',
+        'cursor:pointer','white-space:nowrap',
+        'box-shadow:0 4px 14px rgba(35,14,1,0.28)',
+        'transition:opacity 0.15s',
+      ].join(';');
+      return b;
+    };
+
+    const uBtn = mkBtn('listUndoBtn');
+    uBtn.onclick = undoListEdit;
+    wrap.appendChild(uBtn);
+
+    const rBtn = mkBtn('listRedoBtn');
+    rBtn.onclick = redoListEdit;
+    wrap.appendChild(rBtn);
+
+    document.body.appendChild(wrap);
+  }
+
+  const uBtn = document.getElementById('listUndoBtn');
+  const rBtn = document.getElementById('listRedoBtn');
+
+  uBtn.textContent = '\u21a9 Undo' + (listUndoStack.length > 1 ? ' (' + listUndoStack.length + ')' : '');
+  uBtn.style.opacity = hasUndo ? '1' : '0.35';
+  uBtn.style.pointerEvents = hasUndo ? 'auto' : 'none';
+
+  rBtn.textContent = 'Redo \u21aa' + (listRedoStack.length > 1 ? ' (' + listRedoStack.length + ')' : '');
+  rBtn.style.opacity = hasRedo ? '1' : '0.35';
+  rBtn.style.pointerEvents = hasRedo ? 'auto' : 'none';
+
+  wrap.style.opacity = '1';
+  wrap.style.transform = 'translateY(0)';
+}
+
+function hideListUndoRedo() {
+  const wrap = document.getElementById('listUndoRedoWrap');
+  if (wrap) {
+    wrap.style.opacity = '0';
+    wrap.style.transform = 'translateY(8px)';
+    setTimeout(() => { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 220);
+  }
+}
+
+// ─── STATS ───────────────────────────────────────────────────────
+function updateStats() {
+  const cnt = { Listed:0, Sold:0, Pending:0, 'Needs Processing':0 };
+  let listedVal = 0, soldVal = 0, processingVal = 0;
+  items.forEach(i => {
+    cnt[i.status] = (cnt[i.status]||0) + 1;
+    const grp = getStatusGroup(i.status);
+    if (grp === 'listed')     listedVal     += i.price;
+    if (grp === 'sold')       soldVal       += i.price;
+    if (grp === 'in-process') processingVal += i.price;
+  });
+  document.getElementById('cnt-all').textContent = items.length;
+  document.getElementById('cnt-listed').textContent = cnt['Listed'];
+  document.getElementById('cnt-sold').textContent = cnt['Sold'];
+  document.getElementById('cnt-pending').textContent = cnt['Pending'] || 0;
+  document.getElementById('cnt-processing').textContent = cnt['Needs Processing'] || 0;
+  document.getElementById('listedValue').textContent     = '$' + listedVal.toLocaleString();
+  document.getElementById('processingValue').textContent = '$' + processingVal.toLocaleString();
+  document.getElementById('soldValue').textContent       = '$' + soldVal.toLocaleString();
+  document.getElementById('headerRight').textContent = 'Last saved: ' + new Date().toLocaleTimeString();
+}
+
+// ─── FILTERING & SORTING ─────────────────────────────────────────
+function quickFilter(status) {
+  activeQuickFilter = status;
+  document.getElementById('statusFilter').value = status === 'all' ? '' : status;
+  document.querySelectorAll('.stat-pill').forEach(p => p.classList.remove('active'));
+  const map = { all:'pill-all', Listed:'pill-listed', Sold:'pill-sold', Pending:'pill-pending', 'Needs Processing':'pill-processing' };
+  document.getElementById(map[status])?.classList.add('active');
+  render();
+}
+function syncStatusFilter() {
+  const val = document.getElementById('statusFilter').value;
+  quickFilter(val || 'all');
+}
+function clearAll() {
+  document.getElementById('searchBox').value = '';
+  document.getElementById('sourceFilter').value = '';
+  document.getElementById('catFilter').value = '';
+  document.getElementById('statusFilter').value = '';
+  quickFilter('all');
+}
+function getFiltered() {
+  const q   = document.getElementById('searchBox').value.toLowerCase();
+  const src = document.getElementById('sourceFilter').value;
+  const cat = document.getElementById('catFilter').value;
+  const st  = activeQuickFilter === 'all' ? '' : activeQuickFilter;
+  let out = items.filter(i =>
+    (!q   || i.name.toLowerCase().includes(q) || i.notes.toLowerCase().includes(q) || i.category.toLowerCase().includes(q) || i.lot.toLowerCase().includes(q)) &&
+    (!src || i.source === src) &&
+    (!cat || i.category === cat) &&
+    (!st  || i.status === st)
+  );
+  out.sort((a,b) => {
+    let av = a[sortKey], bv = b[sortKey];
+    if (typeof av === 'string') av = av.toLowerCase();
+    if (typeof bv === 'string') bv = bv.toLowerCase();
+    return av < bv ? -sortDir : av > bv ? sortDir : 0;
+  });
+  return out;
+}
+function sortBy(key) {
+  if (sortKey === key) sortDir *= -1; else { sortKey = key; sortDir = 1; }
+  render();
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────
+function statusOptions(cur) {
+  return getStatuses().map(s =>
+    `<option${s===cur?' selected':''}>${esc(s)}</option>`
+  ).join('') + `<option value="__ADD__">＋ Add status…</option>`;
+}
+function categoryOptions(cur) {
+  return getCategories().map(c =>
+    `<option${c===cur?' selected':''}>${esc(c)}</option>`
+  ).join('') + `<option value="__ADD__">＋ Add category…</option>`;
+}
+
+// ─── IMAGE UPLOAD ────────────────────────────────────────────────
+const IMG_PREFIX = 'firespike_img_';
+function getUploadedImg(id) { return localStorage.getItem(IMG_PREFIX + id) || null; }
+function clearImg(id, e) {
+  if (e) e.stopPropagation();
+  localStorage.removeItem(IMG_PREFIX + id);
+  render();
+}
+function uploadImg(id) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.onchange = () => {
+    const file = input.files[0];
+    if (!file) return;
+    // Resize to max 1000px wide before storing to keep localStorage lean
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 1000;
+        const scale = img.width > MAX ? MAX / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width  = Math.round(img.width  * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        try {
+          localStorage.setItem(IMG_PREFIX + id, dataUrl);
+        } catch(err) {
+          alert('Image is too large to store. Try a smaller photo.');
+          return;
+        }
+        render();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+  input.click();
+}
+
+function imgOrPlaceholder(item) {
+  const uploaded = getUploadedImg(item.id);
+  const src = uploaded || (item.img ? imgUrl(item.img) : null);
+  if (src) {
+    return `<img src="${uploaded ? src : esc(src)}" alt="${esc(item.name)}" loading="lazy">`;
+  }
+  return `<div class="img-placeholder">
+    <div class="ph-cat">${esc(item.category)}</div>
+    ${item.lot ? `<div class="ph-lot">${esc(item.lot)}</div>` : ''}
+  </div>`;
+}
+
+function cardHTML(item) {
+  const hasCost = item.costBasis > 0;
+  return `
+  <div class="card${item.status==='Sold'?' sold-card':''}" data-card-id="${item.id}">
+    <div class="card-img-wrap">
+      ${imgOrPlaceholder(item)}
+      <div class="img-upload-overlay" onclick="uploadImg(${item.id})">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+        ${getUploadedImg(item.id) || item.img ? 'Replace photo' : 'Upload photo'}
+      </div>
+      <div class="status-badge badge-cat" data-cat-badge="${item.id}">${esc(item.category)}</div>
+      <div class="source-tag" title="${esc(item.source)}">${esc(sourceShort(item.source))}</div>
+      ${getUploadedImg(item.id) ? `<button class="img-clear-btn" onclick="clearImg(${item.id},event)" title="Remove uploaded photo">✕</button>` : ''}
+    </div>
+    <div class="card-body">
+      <div class="card-name editable" onclick="startEdit(event,${item.id},'name')" title="Click to edit">${esc(item.name)}</div>
+      <div class="card-price editable" onmouseenter="prepareNumEdit(this)" onmouseleave="unprepareNumEdit(this)" onfocus="beginNumEdit(this,${item.id},'price')" title="Click to edit asking price">$${item.price.toLocaleString()}</div>
+      <div class="cost-row">
+        <span class="cost-label">Cost basis:</span>
+        <span class="${hasCost ? 'cost-val editable' : 'cost-add editable'}" onmouseenter="prepareNumEdit(this)" onmouseleave="unprepareNumEdit(this)" onfocus="beginNumEdit(this,${item.id},'costBasis')" title="Click to set cost basis">
+          ${hasCost ? '$' + item.costBasis.toLocaleString() : 'Add cost…'}
+        </span>
+      </div>
+    </div>
+    <div class="card-footer">
+      <select class="status-select-card ${statusClass(item.status)}" data-status-sel="${item.id}"
+              onchange="changeStatus(${item.id}, this.value)">
+        ${statusOptions(item.status)}
+      </select>
+      <textarea class="notes-input-card" rows="2" placeholder="Notes…"
+                onchange="changeNotes(${item.id}, this.value)">${esc(item.notes)}</textarea>
+    </div>
+  </div>`;
+}
+
+function rowHTML(item) {
+  const hasCost = item.costBasis > 0;
+  const hasSold = (item.soldPrice || 0) > 0;
+  const muted = item.status === 'Sold' ? 'color:var(--slate)' : '';
+  const priceMuted = item.status === 'Sold' ? 'color:#a07060' : '';
+  const targetPct  = (item.price > 0 && item.costBasis > 0)
+    ? (item.price - item.costBasis) / item.costBasis * 100 : null;
+  const actualPct  = (hasSold && item.costBasis > 0)
+    ? (item.soldPrice - item.costBasis) / item.costBasis * 100 : null;
+  const targetMargin = targetPct !== null ? targetPct.toFixed(1) + '%' : '—';
+  const actualMargin = actualPct !== null ? actualPct.toFixed(1) + '%' : '—';
+  const marginCls = pct => pct === null ? '' : pct >= 57 ? ' margin-good' : pct < 30 ? ' margin-bad' : '';
+  return `
+  <tr data-row-id="${item.id}">
+    <td style="cursor:pointer" onclick="uploadImg(${item.id})" title="Click to upload photo">
+      ${(() => {
+        const up = getUploadedImg(item.id);
+        const src = up || (item.img ? imgUrl(item.img) : null);
+        if (src) return `<img class="thumb" src="${up ? src : esc(src)}" alt="" loading="lazy" style="${item.status==='Sold'?'opacity:0.6':''}">`;
+        return `<div style="width:56px;height:56px;background:linear-gradient(135deg,#d8d4c4,#c4bfb0);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;letter-spacing:1px;color:rgba(35,14,1,0.35);font-family:var(--font-ui);font-weight:700;">${esc(item.category.slice(0,3).toUpperCase())}</div>`;
+      })()}
+    </td>
+    <td>
+      <span class="source-chip">${esc(sourceShort(item.source))}</span>
+      ${item.lot ? `<span class="lot-chip">${esc(item.lot)}</span>` : ''}
+    </td>
+    <td class="item-name-cell" style="${muted}">
+      <span class="editable" data-item-id="${item.id}" data-item-field="name" onmouseenter="prepareTextEdit(this)" onmouseleave="unprepareTextEdit(this)" onfocus="beginTextEdit(this,${item.id},'name')" title="Click to edit">${esc(item.name)}</span>
+    </td>
+    <td>
+      <select class="category-select-table" data-cat-sel="${item.id}"
+              onchange="changeCategory(${item.id}, this.value)">
+        ${categoryOptions(item.category)}
+      </select>
+    </td>
+    <td class="cost-cell"><span class="${hasCost ? 'editable' : 'cost-add editable'}" data-item-id="${item.id}" data-item-field="costBasis" onmouseenter="prepareTextEdit(this)" onmouseleave="unprepareTextEdit(this)" onclick="beginNumEdit(this,${item.id},'costBasis')" title="Click to set cost basis">${hasCost ? '$' + Number(item.costBasis).toFixed(2) : 'Add…'}</span></td>
+    <td class="price-cell" style="${priceMuted}">
+      <span class="editable" data-item-id="${item.id}" data-item-field="price" onmouseenter="prepareTextEdit(this)" onmouseleave="unprepareTextEdit(this)" onclick="beginNumEdit(this,${item.id},'price')" title="Click to edit">$${item.price.toLocaleString()}</span>
+    </td>
+    <td class="margin-cell${marginCls(targetPct)}">${targetMargin}</td>
+    <td class="cost-cell"><span class="${hasSold ? 'editable' : 'cost-add editable'}" data-item-id="${item.id}" data-item-field="soldPrice" onmouseenter="prepareTextEdit(this)" onmouseleave="unprepareTextEdit(this)" onclick="beginNumEdit(this,${item.id},'soldPrice')" title="Click to set sold price">${hasSold ? '$' + (item.soldPrice||0).toLocaleString() : 'Add…'}</span></td>
+    <td class="margin-cell${marginCls(actualPct)}">${actualMargin}</td>
+    <td>
+      <select class="status-select-table ${statusClass(item.status)}" data-status-sel="${item.id}"
+              onchange="changeStatus(${item.id}, this.value)">
+        ${statusOptions(item.status)}
+      </select>
+    </td>
+    <td>
+      <input class="notes-input-table" type="text" placeholder="Add notes…"
+             value="${esc(item.notes)}" onchange="changeNotes(${item.id}, this.value)">
+    </td>
+  </tr>`;
+}
+
+// ─── BOARD VIEW ──────────────────────────────────────────────────
+let dragItemId = null;
+let statusHistory = [];
+
+function showUndoBtn() {
+  let btn = document.getElementById('undoBtn');
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.id = 'undoBtn';
+    btn.onclick = undoLastMove;
+    btn.style.cssText = [
+      'position:fixed','bottom:32px','right:32px',
+      'background:var(--bark)','color:var(--cream)',
+      'border:none','padding:9px 22px','border-radius:24px',
+      'font-family:var(--font-ui)','font-size:11px','font-weight:700',
+      'letter-spacing:2px','text-transform:uppercase',
+      'z-index:9998','cursor:pointer',
+      'box-shadow:0 4px 16px rgba(35,14,1,0.28)',
+      'transition:opacity 0.2s, transform 0.2s'
+    ].join(';');
+    document.body.appendChild(btn);
+  }
+  btn.textContent = '↩  Undo Move';
+  btn.style.opacity = '1';
+  btn.style.transform = 'translateY(0)';
+}
+function hideUndoBtn() {
+  const btn = document.getElementById('undoBtn');
+  if (btn) {
+    btn.style.opacity = '0';
+    btn.style.transform = 'translateY(8px)';
+    setTimeout(() => { if (btn.parentNode) btn.parentNode.removeChild(btn); }, 220);
+  }
+}
+function undoLastMove() {
+  if (!statusHistory.length) return;
+  const {id, prevStatus} = statusHistory.pop();
+  changeStatus(id, prevStatus);
+  if (!statusHistory.length) hideUndoBtn();
+}
+
+function colClass(status) {
+  if (status === 'Listed')           return 'col-listed';
+  if (status === 'Sold')             return 'col-sold';
+  if (status === 'Pending')          return 'col-pending';
+  if (status === 'Needs Processing') return 'col-processing';
+  return 'col-custom';
+}
+
+function boardCardHTML(item) {
+  const uploaded = getUploadedImg(item.id);
+  const src = uploaded || (item.img ? imgUrl(item.img) : null);
+  const imgHTML = src
+    ? `<img class="board-card-img" src="${uploaded ? src : esc(src)}" alt="" loading="lazy">`
+    : `<div class="board-card-img-ph">${esc(item.category)}</div>`;
+  return `
+  <div class="board-card" draggable="true" data-board-id="${item.id}"
+       ondragstart="boardDragStart(event,${item.id})"
+       ondragover="event.preventDefault()"
+       ondragend="this.classList.remove('dragging')">
+    ${imgHTML}
+    <div class="board-card-body">
+      <div class="board-card-name">${esc(item.name)}</div>
+      <div class="board-card-meta">
+        <span class="source-chip">${esc(sourceShort(item.source))}</span>
+      </div>
+      ${item.price ? `<div class="board-card-price">$${item.price.toLocaleString()}</div>` : ''}
+    </div>
+  </div>`;
+}
+
+// ─── COLUMN ORDER ────────────────────────────────────────────────
+const COL_ORDER_KEY = 'firespike_col_order';
+function getColOrder() {
+  const saved = JSON.parse(localStorage.getItem(COL_ORDER_KEY) || '[]');
+  const current = getStatuses();
+  const ordered = saved.filter(s => current.includes(s));
+  current.forEach(s => { if (!ordered.includes(s)) ordered.push(s); });
+  return ordered;
+}
+function saveColOrder(order) {
+  localStorage.setItem(COL_ORDER_KEY, JSON.stringify(order));
+}
+function addBoardColumn() {
+  const val = addCustomStatus();
+  if (!val) return;
+  const order = getColOrder();
+  if (!order.includes(val)) { order.push(val); saveColOrder(order); }
+  populateStatusFilter();
+  renderBoard();
+}
+
+function deleteStatus(status) {
+  if (DEFAULT_STATUSES.includes(status)) {
+    alert('"' + status + '" is a built-in status and cannot be deleted.');
+    return;
+  }
+  const affected = items.filter(i => i.status === status);
+  let msg = 'Delete the "' + status + '" column?';
+  if (affected.length > 0)
+    msg += '\n\n' + affected.length + ' item' + (affected.length !== 1 ? 's' : '') +
+           ' will be moved to "Needs Processing".';
+  if (!confirm(msg)) return;
+
+  // Reassign affected items
+  affected.forEach(i => { i.status = 'Needs Processing'; });
+  if (affected.length) save();
+
+  // Remove from custom statuses list
+  const custom = JSON.parse(localStorage.getItem(CUSTOM_ST_KEY) || '[]');
+  localStorage.setItem(CUSTOM_ST_KEY, JSON.stringify(custom.filter(s => s !== status)));
+
+  // Remove from column order
+  saveColOrder(getColOrder().filter(s => s !== status));
+
+  // Remove from status group mapping
+  const groups = JSON.parse(localStorage.getItem(STATUS_GROUP_KEY) || '{}');
+  delete groups[status];
+  localStorage.setItem(STATUS_GROUP_KEY, JSON.stringify(groups));
+
+  updateStats();
+  populateStatusFilter();
+  render();
+}
+
+let dragColStatus = null;
+function colDragStart(e, status) {
+  dragColStatus = status;
+  dragItemId = null;
+  e.dataTransfer.effectAllowed = 'move';
+  e.stopPropagation();
+}
+function colDragEnd() { dragColStatus = null; }
+
+function renderBoard() {
+  const board = document.getElementById('boardView');
+  if (!board) return;
+  const filtered = getFiltered();
+  const colsHTML = getColOrder().map(status => {
+    const colItems = filtered.filter(i => i.status === status);
+    const cls = colClass(status);
+    return `
+    <div class="board-column ${cls}"
+         ondragover="event.preventDefault();if(!dragColStatus)showDragLabel('${esc(status)}',this)"
+         ondragenter="dragColStatus?this.classList.add('col-reorder-target'):this.classList.add('drag-over')"
+         ondragleave="if(!this.contains(event.relatedTarget)){this.classList.remove('drag-over','col-reorder-target');hideDragLabel();}"
+         ondrop="boardDrop(event,'${esc(status)}')">
+      <div class="board-col-header" draggable="true"
+           ondragstart="colDragStart(event,'${esc(status)}')"
+           ondragend="colDragEnd()" title="Drag to reorder columns">
+        <span class="board-col-drag">⠿</span>
+        <span class="board-col-title">${esc(status)}</span>
+        <span class="board-col-count">${colItems.length}</span>
+        ${!DEFAULT_STATUSES.includes(status) ? `<span class="board-col-delete" title="Delete status" ondragstart="event.stopPropagation()" onclick="deleteStatus('${esc(status)}');event.stopPropagation()">✕</span>` : ''}
+      </div>
+      <div class="board-cards">
+        ${colItems.map(boardCardHTML).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  board.innerHTML = colsHTML + `
+    <div class="board-add-col" onclick="addBoardColumn()">
+      <span class="board-add-col-icon">＋</span>
+      <span>Add Status</span>
+    </div>`;
+}
+
+function boardDragStart(e, id) {
+  dragItemId = id;
+  e.dataTransfer.effectAllowed = 'move';
+  setTimeout(() => {
+    const el = document.querySelector(`[data-board-id="${id}"]`);
+    if (el) el.classList.add('dragging');
+  }, 0);
+}
+
+function showDragLabel(status, col) {
+  let el = document.getElementById('dragLabel');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'dragLabel';
+    el.style.cssText = [
+      'position:fixed',
+      'background:var(--bark)','color:var(--cream)',
+      'padding:7px 18px','border-radius:20px',
+      'font-family:var(--font-ui)','font-size:11px','font-weight:700',
+      'letter-spacing:2px','text-transform:uppercase',
+      'z-index:9999','pointer-events:none',
+      'transition:opacity 0.15s, left 0.08s, top 0.08s',
+      'box-shadow:0 4px 16px rgba(35,14,1,0.28)',
+      'transform:translateX(-50%)'
+    ].join(';');
+    document.body.appendChild(el);
+  }
+  el.textContent = '\u2193  ' + status;
+  if (col) {
+    const rect = col.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const header = col.querySelector('.board-col-header');
+    const hRect = header ? header.getBoundingClientRect() : rect;
+    el.style.left = centerX + 'px';
+    el.style.top = (hRect.bottom + 8) + 'px';
+    el.style.bottom = '';
+  }
+  el.style.opacity = '1';
+}
+function hideDragLabel() {
+  const el = document.getElementById('dragLabel');
+  if (el) el.style.opacity = '0';
+}
+
+function boardDrop(e, status) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over', 'col-reorder-target');
+  hideDragLabel();
+  // Column reorder drop
+  if (dragColStatus !== null) {
+    const from = dragColStatus; dragColStatus = null;
+    if (from !== status) {
+      const order = getColOrder();
+      const fi = order.indexOf(from), ti = order.indexOf(status);
+      if (fi !== -1 && ti !== -1) { order.splice(fi, 1); order.splice(ti, 0, from); saveColOrder(order); }
+    }
+    renderBoard();
+    return;
+  }
+  // Card status drop
+  if (dragItemId === null) return;
+  const item = items.find(i => i.id === dragItemId);
+  dragItemId = null;
+  if (item && item.status !== status) {
+    const prevStatus = item.status;
+    changeStatus(item.id, status);
+    statusHistory.push({id: item.id, prevStatus});
+    showUndoBtn();
+  }
+}
+
+
+// ─── TABLE TOTALS ROW ────────────────────────────────────────────
+function totalsRowHTML(rowItems, label) {
+  const totalCost    = rowItems.reduce((s, i) => s + (Number(i.costBasis)  || 0), 0);
+  const totalAsking  = rowItems.reduce((s, i) => s + (Number(i.price)      || 0), 0);
+  const totalSoldPx  = rowItems.reduce((s, i) => s + (Number(i.soldPrice)  || 0), 0);
+  const fmt    = n => n > 0 ? '$' + n.toLocaleString()                                                          : '—';
+  const fmtDec = n => n > 0 ? '$' + n.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2}) : '—';
+  return `
+  <tr class="totals-row">
+    <td colspan="4" class="totals-label">${label}</td>
+    <td class="cost-cell totals-val">${fmtDec(totalCost)}</td>
+    <td class="price-cell totals-val">${fmt(totalAsking)}</td>
+    <td></td>
+    <td class="cost-cell totals-val">${fmt(totalSoldPx)}</td>
+    <td colspan="3"></td>
+  </tr>`;
+}
+
+function render() {
+  const filtered = getFiltered();
+  const empty = document.getElementById('emptyState');
+  const filteringForSold = (activeQuickFilter === 'Sold');
+  const active = filtered.filter(i => i.status !== 'Sold');
+  const sold   = filtered.filter(i => i.status === 'Sold');
+
+  document.getElementById('countLabel').textContent =
+    filtered.length + ' item' + (filtered.length!==1?'s':'') +
+    (!filteringForSold && sold.length > 0 ? ` (${active.length} active, ${sold.length} sold)` : '');
+
+  if (filtered.length === 0) {
+    document.getElementById('gridView').innerHTML = '';
+    document.getElementById('tableBody').innerHTML = '';
+    empty.classList.add('visible');
+    return;
+  }
+  empty.classList.remove('visible');
+
+  // GRID
+  let gridHTML = filteringForSold ? sold.map(cardHTML).join('') : active.map(cardHTML).join('');
+  if (!filteringForSold && sold.length > 0) {
+    gridHTML += `<div class="section-divider"><div class="section-divider-line"></div>
+      <div class="section-divider-label">Sold Archive — ${sold.length} item${sold.length!==1?'s':''}</div>
+      <div class="section-divider-line"></div></div>`;
+    gridHTML += sold.map(cardHTML).join('');
+  }
+  document.getElementById('gridView').innerHTML = gridHTML;
+
+  // TABLE
+  let tableHTML;
+  if (filteringForSold) {
+    tableHTML = sold.map(rowHTML).join('') + totalsRowHTML(sold, 'Sold Totals');
+  } else {
+    tableHTML = active.map(rowHTML).join('');
+    if (active.length > 0) tableHTML += totalsRowHTML(active, 'Active Totals');
+    if (sold.length > 0) {
+      tableHTML += `<tr class="archive-row"><td colspan="11">Sold Archive — ${sold.length} item${sold.length!==1?'s':''}</td></tr>`;
+      tableHTML += sold.map(rowHTML).join('') + totalsRowHTML(sold, 'Sold Totals');
+    }
+  }
+  document.getElementById('tableBody').innerHTML = tableHTML;
+
+  // BOARD
+  renderBoard();
+}
+
+// ─── VIEW TOGGLE ─────────────────────────────────────────────────
+function setView(v) {
+  currentView = v;
+  document.getElementById('gridView').classList.toggle('visible', v==='grid');
+  document.getElementById('tableView').classList.toggle('visible', v==='table');
+  document.getElementById('boardView').classList.toggle('visible', v==='board');
+  document.getElementById('detailView').classList.toggle('visible', v==='detail');
+  document.getElementById('btnGrid').classList.toggle('active', v==='grid');
+  document.getElementById('btnTable').classList.toggle('active', v==='table');
+  document.getElementById('btnBoard').classList.toggle('active', v==='board');
+  document.getElementById('btnDetail').classList.toggle('active', v==='detail');
+
+  if (v === 'board') renderBoard();
+  if (v === 'detail') {
+    const scriptInput = document.getElementById('syncScriptUrl');
+    if (scriptInput) scriptInput.value = (localStorage.getItem('firespike_sync_script_url') || '');
+    renderDetail();
+  }
+  if (v !== 'table') hideBackToTop();
+  if (v !== 'board') { statusHistory = []; hideUndoBtn(); }
+  if (v !== 'table') { listUndoStack = []; listRedoStack = []; hideListUndoRedo(); }
+}
+
+
+// ─── ADD NEW ITEM ─────────────────────────────────────────────────
+function addNewItem() {
+  const maxId = Math.max(0, ...items.map(i => i.id));
+  const newItem = {
+    id: maxId + 1,
+    name: 'New Item',
+    category: getCategories()[0] || 'Objects',
+    price: 0,
+    costBasis: 0,
+    soldPrice: 0,
+    bidPrice: 0,
+    lot: '',
+    source: 'Firespike Vintage Website',
+    img: null,
+    status: 'Needs Processing',
+    notes: '',
+    igDesc: '',
+    webDesc: '',
+    defaultStatus: 'Needs Processing',
+  };
+  items.push(newItem);
+  save();
+  updateStats();
+  setView('table');
+  render();
+  setTimeout(() => {
+    const row = document.querySelector(`[data-row-id="${newItem.id}"]`);
+    if (row) {
+      row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      row.style.background = 'rgba(137,146,69,0.18)';
+      setTimeout(() => { row.style.transition = 'background 0.6s'; row.style.background = ''; }, 1200);
+    }
+  }, 60);
+}
+
+// ─── CSV EXPORT / IMPORT ─────────────────────────────────────────
+function parseCSVLine(line) {
+  const result = []; let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '"') { if (inQ && line[i+1]==='"') { cur+='"'; i++; } else inQ=!inQ; }
+    else if (line[i]===',' && !inQ) { result.push(cur); cur=''; }
+    else cur += line[i];
+  }
+  result.push(cur);
+  return result;
+}
+
+function exportCSV() {
+  const headers = ['ID','Source','Lot','Item','Category','Bid Price','Cost Basis','Asking Price','Sold Price','Status','Notes'];
+  const rows = [headers];
+  items.forEach(i => rows.push([
+    i.id,
+    `"${(i.source||'').replace(/"/g,'""')}"`,
+    `"${(i.lot||'').replace(/"/g,'""')}"`,
+    `"${i.name.replace(/"/g,'""')}"`,
+    i.category,
+    i.bidPrice || 0,
+    i.costBasis || 0,
+    i.price,
+    i.soldPrice || 0,
+    i.status,
+    `"${(i.notes||'').replace(/"/g,'""')}"`
+  ]));
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'firespike-inventory-' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+}
+
+function importCSV(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
+    if (lines.length < 2) { showToast('CSV appears empty'); return; }
+    const headers = parseCSVLine(lines[0]).map(h => h.trim().toLowerCase().replace(/['"]/g,''));
+    let updated = 0, skipped = 0;
+    for (let i = 1; i < lines.length; i++) {
+      const cols = parseCSVLine(lines[i]);
+      const row  = {};
+      headers.forEach((h, idx) => row[h] = (cols[idx]||'').trim().replace(/^"|"$/g,''));
+      const id = parseInt(row['id']);
+      const item = items.find(x => x.id === id);
+      if (!item) { skipped++; continue; }
+      if (row['item'])                                                         item.name      = row['item'];
+      if (row['category'] && CATEGORIES.includes(row['category']))             item.category  = row['category'];
+      if (row['asking price'] && !isNaN(parseInt(row['asking price'])))        item.price     = parseInt(row['asking price']);
+      if (row['cost basis']  && !isNaN(parseFloat(row['cost basis'])))         item.costBasis = parseFloat(row['cost basis']);
+      if (row['sold price']  && !isNaN(parseFloat(row['sold price'])))           item.soldPrice = parseFloat(row['sold price']);
+      if (row['bid price']   && !isNaN(parseInt(row['bid price'])))            item.bidPrice  = parseInt(row['bid price']);
+      if (row['status'] && ['Listed','Sold','Pending','Needs Processing'].includes(row['status'])) item.status = row['status'];
+      if (row['notes'] !== undefined) item.notes = row['notes'];
+      updated++;
+    }
+    save(); updateStats(); render();
+    showToast(`✓ Updated ${updated} item${updated!==1?'s':''}${skipped?' ('+skipped+' skipped)':''}`);
+  };
+  reader.readAsText(file);
+}
+
+function showToast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id='toast'; t.className='toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+
+// ─── DETAIL VIEW ─────────────────────────────────────────────────
+let selectedDetailId = null;
+const SYNC_SCRIPT_KEY = 'firespike_sync_script_url';
+const SYNC_LAST_KEY   = 'firespike_sync_last';
+
+function renderDetail() {
+  renderDetailList();
+  renderSyncSourceRows();
+  if (selectedDetailId) {
+    const item = items.find(i => i.id === selectedDetailId);
+    if (item) renderDetailEditor(item);
+    else { selectedDetailId = null; showDetailEmpty(); }
+  } else {
+    showDetailEmpty();
+  }
+}
+
+function renderDetailList() {
+  const list = document.getElementById('detailList');
+  if (!list) return;
+  const filtered = getFiltered();
+  list.innerHTML = filtered.map(item => {
+    const uploaded = getUploadedImg(item.id);
+    const src = uploaded || (item.img ? imgUrl(item.img) : null);
+    const thumbHTML = src
+      ? `<img class="detail-list-thumb" src="${esc(src)}" alt="" loading="lazy">`
+      : `<div class="detail-list-thumb-ph">${esc(item.category.slice(0,3).toUpperCase())}</div>`;
+    const isSel = item.id === selectedDetailId;
+    const statusColor = item.status === 'Sold' ? 'var(--slate)'
+      : item.status === 'Listed' ? 'var(--sage)'
+      : item.status === 'Pending' ? '#9a8820' : 'var(--clay)';
+    return `
+    <div class="detail-list-item${isSel ? ' selected' : ''}" data-item-id="${item.id}"
+         onclick="selectDetailItem(${item.id})">
+      ${thumbHTML}
+      <div class="detail-list-info">
+        <div class="detail-list-name">${esc(item.name)}</div>
+        <div class="detail-list-meta">
+          ${item.lot ? `<span>${esc(item.lot)}</span>` : ''}
+          <span class="source-chip" style="font-size:9px;padding:1px 6px">${esc(sourceShort(item.source))}</span>
+          <span style="color:${statusColor};font-weight:600">${esc(item.status)}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function selectDetailItem(id) {
+  selectedDetailId = id;
+  document.querySelectorAll('.detail-list-item').forEach(el => {
+    el.classList.toggle('selected', parseInt(el.dataset.itemId || '0') === id);
+  });
+  const item = items.find(i => i.id === id);
+  if (item) renderDetailEditor(item);
+}
+
+function showDetailEmpty() {
+  const empty = document.getElementById('detailEmpty');
+  const inner = document.getElementById('detailEditorInner');
+  if (empty) empty.style.display = 'flex';
+  if (inner) inner.style.display = 'none';
+}
+
+function renderDetailEditor(item) {
+  const empty = document.getElementById('detailEmpty');
+  const inner = document.getElementById('detailEditorInner');
+  if (!inner) return;
+  if (empty) empty.style.display = 'none';
+  inner.style.display = 'block';
+
+  const hasCost = (item.costBasis || 0) > 0;
+  const hasSold = (item.soldPrice  || 0) > 0;
+  const targetPct = (item.price > 0 && item.costBasis > 0)
+    ? (item.price - item.costBasis) / item.costBasis * 100 : null;
+  const actualPct = (hasSold && item.costBasis > 0)
+    ? (item.soldPrice - item.costBasis) / item.costBasis * 100 : null;
+  const fmtMargin = (p) => p === null ? '—' : p.toFixed(1) + '%';
+  const marginClr = (p) => p === null ? 'var(--slate)' : p >= 57 ? '#4a7c3f' : p < 30 ? '#e03030' : 'var(--bark)';
+
+  const uploaded = getUploadedImg(item.id);
+  const imgSrc = uploaded || (item.img ? imgUrl(item.img) : null);
+  const photoHTML = imgSrc
+    ? `<img src="${esc(imgSrc)}" style="width:100%;height:100%;object-fit:cover;border-radius:6px" alt="">`
+    : `<div style="width:100%;height:100%;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;letter-spacing:1px;color:rgba(35,14,1,0.3);font-family:var(--font-ui);font-weight:700;text-align:center;background:linear-gradient(135deg,#d8d4c4,#c4bfb0);padding:8px">${esc(item.category)}</div>`;
+
+  inner.innerHTML = `
+  <div style="display:flex;gap:20px;align-items:flex-start;margin-bottom:24px">
+    <div style="width:100px;height:100px;flex-shrink:0;cursor:pointer;border-radius:6px;overflow:hidden"
+         onclick="uploadImg(${item.id})" title="Click to change photo">
+      ${photoHTML}
+    </div>
+    <div style="flex:1;min-width:0">
+      <div id="detailHeaderName" style="font-size:18px;font-weight:600;line-height:1.35;color:var(--bark);margin-bottom:8px">${esc(item.name)}</div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        ${item.lot ? `<span class="source-chip">${esc(item.lot)}</span>` : ''}
+        <span class="source-chip">${esc(sourceShort(item.source))}</span>
+        <span class="cat-badge">${esc(item.category)}</span>
+        <span class="status-select-table ${statusClass(item.status)}" style="font-size:10px;padding:3px 10px;border-radius:20px;font-family:var(--font-ui);font-weight:700;letter-spacing:0.5px;display:inline-block;border-width:1.5px;border-style:solid">${esc(item.status)}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="detail-field-row">
+    <div class="detail-field-group">
+      <label class="detail-label">Asking Price</label>
+      <span class="detail-value editable" data-item-id="${item.id}" data-item-field="price"
+            onmouseenter="prepareTextEdit(this)" onmouseleave="unprepareTextEdit(this)"
+            onclick="beginNumEdit(this,${item.id},'price')" title="Click to edit">$${item.price.toLocaleString()}</span>
+    </div>
+    <div class="detail-field-group">
+      <label class="detail-label">Cost Basis</label>
+      <span class="detail-value editable" data-item-id="${item.id}" data-item-field="costBasis"
+            onmouseenter="prepareTextEdit(this)" onmouseleave="unprepareTextEdit(this)"
+            onclick="beginNumEdit(this,${item.id},'costBasis')" title="Click to edit">${hasCost ? '$' + Number(item.costBasis).toFixed(2) : 'Add…'}</span>
+    </div>
+    <div class="detail-field-group">
+      <label class="detail-label">Sold Price</label>
+      <span class="detail-value editable" data-item-id="${item.id}" data-item-field="soldPrice"
+            onmouseenter="prepareTextEdit(this)" onmouseleave="unprepareTextEdit(this)"
+            onclick="beginNumEdit(this,${item.id},'soldPrice')" title="Click to edit">${hasSold ? '$' + Number(item.soldPrice).toLocaleString() : 'Add…'}</span>
+    </div>
+    <div class="detail-field-group">
+      <label class="detail-label">Status</label>
+      <select class="status-select-table ${statusClass(item.status)}"
+              onchange="changeStatus(${item.id},this.value);setTimeout(()=>{const it=items.find(i=>i.id===${item.id});if(it)renderDetailEditor(it)},50)">
+        ${statusOptions(item.status)}
+      </select>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+    <div class="detail-field-group" style="margin-bottom:0">
+      <label class="detail-label">Target Margin</label>
+      <span id="detailTargetMargin" style="font-size:14px;font-weight:600;color:${marginClr(targetPct)}">${fmtMargin(targetPct)}</span>
+    </div>
+    <div class="detail-field-group" style="margin-bottom:0">
+      <label class="detail-label">Actual Margin</label>
+      <span id="detailActualMargin" style="font-size:14px;font-weight:600;color:${marginClr(actualPct)}">${fmtMargin(actualPct)}</span>
+    </div>
+  </div>
+
+  <div class="detail-field-group">
+    <label class="detail-label">Item Name</label>
+    <span class="detail-value editable" data-item-id="${item.id}" data-item-field="name"
+          onmouseenter="prepareTextEdit(this)" onmouseleave="unprepareTextEdit(this)"
+          onfocus="beginTextEdit(this,${item.id},'name')" title="Click to edit">${esc(item.name)}</span>
+  </div>
+
+  <div class="detail-field-group">
+    <label class="detail-label">Notes</label>
+    <textarea class="detail-textarea" rows="2" placeholder="Add notes…"
+              style="min-height:52px"
+              onchange="changeNotes(${item.id},this.value)">${esc(item.notes)}</textarea>
+  </div>
+
+  <div class="detail-section-head">Descriptions</div>
+
+  <div class="detail-field-group">
+    <label class="detail-label">Instagram Caption
+      <span style="font-size:9px;font-weight:400;letter-spacing:0;color:#c0b8ae;text-transform:none;margin-left:4px">2,200 char limit</span>
+    </label>
+    <textarea class="detail-textarea" id="igDescTA_${item.id}" rows="7"
+              placeholder="Write your Instagram caption here…"
+              oninput="detailCharCount(this,'igCC_${item.id}',2200)"
+              onchange="saveDetailDesc(${item.id},'igDesc',this.value)">${esc(item.igDesc||'')}</textarea>
+    <div class="detail-char-count${(item.igDesc||'').length > 2200 ? ' over-limit' : ''}"
+         id="igCC_${item.id}">${(item.igDesc||'').length.toLocaleString()} / 2,200</div>
+  </div>
+
+  <div class="detail-field-group" style="padding-bottom:24px">
+    <label class="detail-label">Website Description</label>
+    <textarea class="detail-textarea" id="webDescTA_${item.id}" rows="9"
+              placeholder="Write your website product description here…"
+              onchange="saveDetailDesc(${item.id},'webDesc',this.value)">${esc(item.webDesc||'')}</textarea>
+  </div>
+  `;
+}
+
+function detailCharCount(ta, countId, limit) {
+  const len = ta.value.length;
+  const el  = document.getElementById(countId);
+  if (!el) return;
+  el.textContent = len.toLocaleString() + ' / ' + limit.toLocaleString();
+  el.classList.toggle('over-limit', len > limit);
+}
+
+function saveDetailDesc(id, field, val) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  item[field] = val;
+  save();
+}
+
+function updateDetailPriceDisplay(id) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  const targetPct = (item.price > 0 && item.costBasis > 0)
+    ? (item.price - item.costBasis) / item.costBasis * 100 : null;
+  const actualPct = ((item.soldPrice||0) > 0 && item.costBasis > 0)
+    ? (item.soldPrice - item.costBasis) / item.costBasis * 100 : null;
+  const fmtM = (p) => p === null ? '—' : p.toFixed(1) + '%';
+  const clrM = (p) => p === null ? 'var(--slate)' : p >= 57 ? '#4a7c3f' : p < 30 ? '#e03030' : 'var(--bark)';
+  const tm = document.getElementById('detailTargetMargin');
+  const am = document.getElementById('detailActualMargin');
+  if (tm) { tm.textContent = fmtM(targetPct); tm.style.color = clrM(targetPct); }
+  if (am) { am.textContent = fmtM(actualPct); am.style.color = clrM(actualPct); }
+}
+
+// ─── SYNC ─────────────────────────────────────────────────────────
+const SYNC_SOURCES_KEY = 'firespike_sync_sources'; // { sourceName: { sheetUrl, docUrl } }
+
+function setSyncStatus(cls, msg) {
+  const el = document.getElementById('syncStatusText');
+  if (!el) return;
+  el.className = 'sync-status-text ' + cls;
+  el.textContent = msg;
+}
+
+// Extract Google file ID from a full URL or return value as-is if already an ID
+function extractGoogleId(urlOrId) {
+  if (!urlOrId) return '';
+  const m = String(urlOrId).match(/\/d\/([a-zA-Z0-9_-]+)/);
+  return m ? m[1] : urlOrId.trim();
+}
+
+function getSyncSources() {
+  try { return JSON.parse(localStorage.getItem(SYNC_SOURCES_KEY) || '{}'); } catch { return {}; }
+}
+function saveSyncSource(source, sheetUrl, docUrl) {
+  const cfg = getSyncSources();
+  cfg[source] = { sheetUrl: sheetUrl.trim(), docUrl: docUrl.trim() };
+  localStorage.setItem(SYNC_SOURCES_KEY, JSON.stringify(cfg));
+}
+
+function renderSyncSourceRows() {
+  const container = document.getElementById('syncSourceRows');
+  if (!container) return;
+  const cfg = getSyncSources();
+  // All unique sources across all items
+  const allSources = [...new Set(items.map(i => i.source).filter(Boolean))].sort();
+  container.innerHTML = allSources.map(src => {
+    const saved = cfg[src] || {};
+    const safeId = src.replace(/[^a-zA-Z0-9]/g, '_');
+    return `
+    <div class="sync-source-row" data-source-row="${src}">
+      <span class="sync-source-name" title="${esc(src)}">${esc(src)}</span>
+      <input class="sync-input-sm" id="sheet_${safeId}" type="text"
+             placeholder="Sheet URL or ID…"
+             value="${esc(saved.sheetUrl || '')}"
+             onchange="saveSyncSource('${esc(src)}', this.value, document.getElementById('doc_${safeId}').value)">
+      <input class="sync-input-sm" id="doc_${safeId}" type="text"
+             placeholder="Doc URL or ID…"
+             value="${esc(saved.docUrl || '')}"
+             onchange="saveSyncSource('${esc(src)}', document.getElementById('sheet_${safeId}').value, this.value)">
+      <div class="sync-source-btns">
+        <button class="btn-sync-sm push" onclick="syncPushSource('${esc(src)}')" title="Push ${esc(src)}">↑</button>
+        <button class="btn-sync-sm pull" onclick="syncPullSource('${esc(src)}')" title="Pull ${esc(src)}">↓</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleSyncPanel() {
+  const wrap = document.getElementById('syncPanel');
+  const icon = document.getElementById('syncCollapseIcon');
+  const isCollapsed = wrap.classList.toggle('sync-collapsed');
+  if (icon) icon.textContent = isCollapsed ? '▸' : '▾';
+  localStorage.setItem('firespike_sync_collapsed', isCollapsed ? '1' : '');
+}
+
+function saveScriptUrl() {
+  const el = document.getElementById('syncScriptUrl');
+  const val = el ? el.value.trim() : '';
+  if (!val) { showToast('⚠ Paste your Apps Script URL into the field first'); return; }
+  firespikeScriptUrl = val;
+  localStorage.setItem('firespike_sync_script_url', val);
+  showToast('✓ Apps Script URL saved');
+}
+
+function getScriptUrl() {
+  const el = document.getElementById('syncScriptUrl');
+  if (el && el.value.trim()) {
+    firespikeScriptUrl = el.value.trim();
+    localStorage.setItem('firespike_sync_script_url', firespikeScriptUrl);
+  }
+  return firespikeScriptUrl || '';
+}
+
+function itemPayload(item) {
+  return {
+    id: item.id, lot: item.lot || '', source: item.source || '',
+    name: item.name, category: item.category,
+    price: item.price, costBasis: item.costBasis || 0,
+    soldPrice: item.soldPrice || 0, status: item.status,
+    notes: item.notes || '', igDesc: item.igDesc || '', webDesc: item.webDesc || ''
+  };
+}
+
+async function syncPushSource(source) {
+  const scriptUrl = getScriptUrl();
+  if (!scriptUrl) { showToast('⚠ Enter your Apps Script URL first'); return; }
+  const cfg = getSyncSources()[source] || {};
+  const sheetId = extractGoogleId(cfg.sheetUrl);
+  const docId   = extractGoogleId(cfg.docUrl);
+  if (!sheetId) { showToast('⚠ Enter a Sheet URL for: ' + source); return; }
+  setSyncStatus('syncing', '↑ Pushing ' + source + '…');
+  const sourceItems = items.filter(i => i.source === source);
+  try {
+    const res = await fetch(scriptUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'push', sheetId, docId, items: sourceItems.map(itemPayload) })
+    });
+    const json = await res.json();
+    if (json.status === 'ok') {
+      const ts = new Date().toLocaleTimeString();
+      setSyncStatus('ok', '✓ Pushed ' + json.count + ' items (' + source + ') at ' + ts);
+      localStorage.setItem(SYNC_LAST_KEY, new Date().toISOString());
+    } else {
+      setSyncStatus('err', '✗ ' + (json.error || 'Push failed'));
+    }
+  } catch(err) { setSyncStatus('err', '✗ ' + err.message); }
+}
+
+async function syncPullSource(source) {
+  const scriptUrl = getScriptUrl();
+  if (!scriptUrl) { showToast('⚠ Enter your Apps Script URL first'); return; }
+  const cfg = getSyncSources()[source] || {};
+  const sheetId = extractGoogleId(cfg.sheetUrl);
+  const docId   = extractGoogleId(cfg.docUrl);
+  if (!sheetId) { showToast('⚠ Enter a Sheet URL for: ' + source); return; }
+  setSyncStatus('syncing', '↓ Pulling ' + source + '…');
+  try {
+    const sep = scriptUrl.includes('?') ? '&' : '?';
+    const res = await fetch(scriptUrl + sep + 'action=pull&sheetId=' + encodeURIComponent(sheetId) + '&docId=' + encodeURIComponent(docId));
+    const json = await res.json();
+    if (json.status !== 'ok' || !json.items) {
+      setSyncStatus('err', '✗ ' + (json.error || 'Pull failed')); return;
+    }
+    let updated = 0, mismatched = 0;
+    json.items.forEach(remote => {
+      let local = items.find(i => i.id === remote.id)
+               || (remote.lot && items.find(i => i.source === source && i.lot === remote.lot))
+               || items.find(i => i.source === source && i.name && i.name.toLowerCase() === (remote.name||'').toLowerCase());
+      if (!local) return;
+      if (remote._mismatch) mismatched++;
+      ['name','category','price','costBasis','soldPrice','status','notes','igDesc','webDesc'].forEach(f => {
+        if (remote[f] !== undefined && remote[f] !== '' && remote[f] !== 0) local[f] = remote[f];
+      });
+      updated++;
+    });
+    save(); updateStats(); render();
+    const ts = new Date().toLocaleTimeString();
+    const warn = mismatched ? ' (' + mismatched + ' mismatch' + (mismatched!==1?'es':'') + ')' : '';
+    setSyncStatus('ok', '✓ Pulled ' + updated + ' (' + source + ') at ' + ts + warn);
+    localStorage.setItem(SYNC_LAST_KEY, new Date().toISOString());
+    if (selectedDetailId) {
+      const it = items.find(i => i.id === selectedDetailId);
+      if (it) renderDetailEditor(it);
+    }
+    if (mismatched) showToast('⚠ ' + mismatched + ' item' + (mismatched!==1?'s':'') + ' had mismatch in ' + source);
+  } catch(err) { setSyncStatus('err', '✗ ' + err.message); }
+}
+
+async function syncPushAll() {
+  const scriptUrl = getScriptUrl();
+  if (!scriptUrl) { showToast('⚠ Enter your Apps Script URL first'); return; }
+  const sources = [...new Set(items.map(i => i.source).filter(Boolean))];
+  const cfg = getSyncSources();
+  const configured = sources.filter(s => extractGoogleId((cfg[s]||{}).sheetUrl));
+  if (!configured.length) { showToast('⚠ No sources have a Sheet URL configured'); return; }
+  setSyncStatus('syncing', '↑ Pushing all…');
+  let total = 0, errors = [];
+  for (const source of configured) {
+    const sheetId = extractGoogleId(cfg[source].sheetUrl);
+    const docId   = extractGoogleId(cfg[source].docUrl);
+    const sourceItems = items.filter(i => i.source === source).map(itemPayload);
+    try {
+      const res = await fetch(scriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'push', sheetId, docId, items: sourceItems })
+      });
+      const json = await res.json();
+      if (json.status === 'ok') total += json.count;
+      else errors.push(source + ': ' + (json.error || 'failed'));
+    } catch(err) { errors.push(source + ': ' + err.message); }
+  }
+  const ts = new Date().toLocaleTimeString();
+  if (errors.length) setSyncStatus('err', '✗ Errors: ' + errors.join('; '));
+  else { setSyncStatus('ok', '✓ Pushed ' + total + ' items across ' + configured.length + ' sources at ' + ts); localStorage.setItem(SYNC_LAST_KEY, new Date().toISOString()); }
+}
+
+async function syncPullAll() {
+  const scriptUrl = getScriptUrl();
+  if (!scriptUrl) { showToast('⚠ Enter your Apps Script URL first'); return; }
+  const sources = [...new Set(items.map(i => i.source).filter(Boolean))];
+  const cfg = getSyncSources();
+  const configured = sources.filter(s => extractGoogleId((cfg[s]||{}).sheetUrl));
+  if (!configured.length) { showToast('⚠ No sources have a Sheet URL configured'); return; }
+  setSyncStatus('syncing', '↓ Pulling all…');
+  let total = 0, mismatches = 0, errors = [];
+  for (const source of configured) {
+    const sheetId = extractGoogleId(cfg[source].sheetUrl);
+    const docId   = extractGoogleId(cfg[source].docUrl);
+    try {
+      const sep = scriptUrl.includes('?') ? '&' : '?';
+      const res = await fetch(scriptUrl + sep + 'action=pull&sheetId=' + encodeURIComponent(sheetId) + '&docId=' + encodeURIComponent(docId));
+      const json = await res.json();
+      if (json.status !== 'ok') { errors.push(source); continue; }
+      json.items.forEach(remote => {
+        let local = items.find(i => i.id === remote.id)
+                 || (remote.lot && items.find(i => i.source === source && i.lot === remote.lot))
+                 || items.find(i => i.source === source && i.name && i.name.toLowerCase() === (remote.name||'').toLowerCase());
+        if (!local) return;
+        if (remote._mismatch) mismatches++;
+        ['name','category','price','costBasis','soldPrice','status','notes','igDesc','webDesc'].forEach(f => {
+          if (remote[f] !== undefined && remote[f] !== '' && remote[f] !== 0) local[f] = remote[f];
+        });
+        total++;
+      });
+    } catch(err) { errors.push(source + ': ' + err.message); }
+  }
+  save(); updateStats(); render();
+  const ts = new Date().toLocaleTimeString();
+  if (errors.length) setSyncStatus('err', '✗ Errors on: ' + errors.join(', '));
+  else {
+    const warn = mismatches ? ' (' + mismatches + ' mismatches)' : '';
+    setSyncStatus('ok', '✓ Pulled ' + total + ' items from ' + configured.length + ' sources at ' + ts + warn);
+    localStorage.setItem(SYNC_LAST_KEY, new Date().toISOString());
+  }
+  if (selectedDetailId) { const it = items.find(i => i.id === selectedDetailId); if (it) renderDetailEditor(it); }
+}
+
+function showScriptModal() {
+  document.getElementById('scriptModalOverlay').classList.add('visible');
+}
+function hideScriptModal() {
+  document.getElementById('scriptModalOverlay').classList.remove('visible');
+}
+function copyScriptCode() {
+  const code = document.getElementById('appsScriptCode').textContent;
+  navigator.clipboard.writeText(code).then(() => showToast('✓ Code copied to clipboard'));
+}
+
+// ─── BOARD STICKY HEADERS ────────────────────────────────────────
+// overflow-x: auto on the board container blocks position:sticky vertically,
+// so we drive it with JS on window scroll instead.
+window.addEventListener('scroll', () => {
+  const headerEl = document.querySelector('header');
+  const headerH = headerEl ? headerEl.getBoundingClientRect().height : 68;
+  if (currentView === 'board') {
+    const board = document.getElementById('boardView');
+    if (!board) return;
+    const offset = Math.max(0, -board.getBoundingClientRect().top);
+    board.querySelectorAll('.board-col-header').forEach(h => {
+      h.style.transform = offset > 0 ? `translateY(${offset}px)` : '';
+    });
+  } else if (currentView === 'table') {
+    const theadRow = document.querySelector('#tableView thead tr');
+    if (!theadRow) return;
+    theadRow.style.transform = '';
+    const naturalTop = theadRow.getBoundingClientRect().top;
+    const offset = Math.max(0, headerH - naturalTop);
+    theadRow.style.transform = offset > 0 ? `translateY(${offset}px)` : '';
+    // Show/hide back-to-top once table header has gone sticky
+    if (offset > 0) showBackToTop(); else hideBackToTop();
+  }
+}, { passive: true });
+
+function showBackToTop() {
+  let btn = document.getElementById('backToTopBtn');
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.id = 'backToTopBtn';
+    btn.title = 'Back to top';
+    btn.textContent = '↑';
+    btn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+    btn.style.cssText = [
+      'position:fixed','bottom:32px','right:32px',
+      'width:42px','height:42px','border-radius:50%',
+      'background:var(--rust)','color:var(--cream)',
+      'border:none','font-size:18px','font-weight:700',
+      'font-family:var(--font-ui)','line-height:1',
+      'z-index:9997','cursor:pointer',
+      'box-shadow:0 4px 14px rgba(35,14,1,0.28)',
+      'transition:opacity 0.2s, transform 0.2s',
+      'display:flex','align-items:center','justify-content:center'
+    ].join(';');
+    document.body.appendChild(btn);
+  }
+  btn.style.opacity = '1';
+  btn.style.transform = 'translateY(0)';
+  btn.style.pointerEvents = 'auto';
+}
+function hideBackToTop() {
+  const btn = document.getElementById('backToTopBtn');
+  if (btn) { btn.style.opacity = '0'; btn.style.transform = 'translateY(8px)'; btn.style.pointerEvents = 'none'; }
+}
+
+// Cmd/Ctrl+Z → undo, Cmd/Ctrl+Shift+Z → redo (list view only)
+document.addEventListener('keydown', ev => {
+  if (currentView !== 'table') return;
+  const isUndo = (ev.metaKey || ev.ctrlKey) && ev.key === 'z' && !ev.shiftKey;
+  const isRedo = (ev.metaKey || ev.ctrlKey) && ev.key === 'z' && ev.shiftKey;
+  if (isUndo) { ev.preventDefault(); undoListEdit(); }
+  if (isRedo) { ev.preventDefault(); redoListEdit(); }
+});
+
+// ─── SOURCE FILTER DROPDOWN sync ─────────────────────────────────
+// Populate source filter dynamically from data
+function populateSourceFilter() {
+  const sel = document.getElementById('sourceFilter');
+  const existing = Array.from(sel.options).map(o => o.value);
+  SOURCES.forEach(src => { if (!existing.includes(src)) { const o = new Option(src, src); sel.add(o); } });
+}
+
+// ─── INIT ────────────────────────────────────────────────────────
+// Populate Apps Script URL field from the global var (already loaded from localStorage at top)
+const _scriptInputInit = document.getElementById('syncScriptUrl');
+if (_scriptInputInit && firespikeScriptUrl) _scriptInputInit.value = firespikeScriptUrl;
+// Restore sync panel collapsed state
+if (localStorage.getItem('firespike_sync_collapsed')) {
+  const _sp = document.getElementById('syncPanel');
+  const _si = document.getElementById('syncCollapseIcon');
+  if (_sp) _sp.classList.add('sync-collapsed');
+  if (_si) _si.textContent = '▸';
+}
+
+load();
+updateStats();
+populateSourceFilter();
+populateCatFilter();
+populateStatusFilter();
+render();
+document.getElementById('pill-all').classList.add('active');
+</script>
+</body>
+</html>
